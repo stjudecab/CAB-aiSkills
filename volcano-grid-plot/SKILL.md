@@ -13,7 +13,7 @@ compatibility: >-
   only; no network access required.
 metadata:
   author: Wojciech Rosikiewicz <rosikiewicz@gmail.com>
-  version: "1.0.0"
+  version: "1.1.0"
   status: stable
   last_reviewed: "2026-05-19"
 allowed-tools: shell python
@@ -33,6 +33,7 @@ Use this skill when the user asks to:
 - Visualize **differential gene expression** or **differential binding** results side by side.
 - Highlight specific **genes** or **regions** on volcano/MA panels.
 - Compare **1h vs 2h**, treatment vs control, or any manifest of DE tables in one figure.
+- As an optional fallback, plot a completed DE table when a separate report-rendering stage failed; these figures do not replace or complete that report.
 
 ## When Not to Use
 
@@ -74,6 +75,10 @@ Follow [references/column-identification.md](references/column-identification.md
 
 **Do not assume** default script column names (`q.value`, `Region`, `log2AveExpr`) match the files.
 
+### Exact-zero significance values
+
+The Volcano y-axis is `-log10(sigCol)`, so an exact zero produces an infinite coordinate. Inspect and record the zero count and smallest positive significance value before plotting. Never edit the source DE table. If zeros are present and positive values exist, create a prepared plotting-only copy and replace zero values with an explicit finite positive floor below the smallest observed positive value; confirm the floor remains below `fdrCut`, so the significance classification is unchanged. Set a finite `--customMaxP` suitable for the floor and document both values in `agent_workflow.md`. If all values are zero or no defensible floor exists, stop and ask rather than inventing a significance scale. This changes display coordinates only, not inference or DE results.
+
 ### Step 3 — Cross-file consistency check
 
 Before running the plot script:
@@ -105,6 +110,8 @@ python scripts/volcano_ma_grid.py \
   --agentRequestFile agent_request.txt \
   --agentWorkflowFile agent_workflow.md
 ```
+
+For MA plots, note that this script colors points by fold-change threshold only; it does not apply an FDR threshold to MA point colors.
 
 Run from the **skill root** (`volcano-grid-plot/`). Use absolute paths in the manifest when the working directory may vary.
 

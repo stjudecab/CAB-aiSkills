@@ -74,6 +74,10 @@ Run from **this directory** (`volcano-grid-plot`). See [Example outputs](#exampl
 5. Build manifest TSV and run [scripts/volcano_ma_grid.py](scripts/volcano_ma_grid.py) with reproducibility flags.
 6. Deliver PNG/PDF and `run_metadata.json` under `agentResults/volcano-grid-plot-<runId>/`.
 
+## Exact-zero p-values/FDR
+
+For a Volcano grid, exact-zero values in the selected significance column yield infinite `-log10` coordinates. Preserve the original DE table and use a separate plotting copy with an explicitly documented finite floor below the smallest positive value; set a suitable finite `--customMaxP`. This is a display-only adjustment and must not change reported DE statistics. This skill may be used as a fallback when the standard report renderer fails after the DE table is complete; it is not a replacement for the full standard report.
+
 ## Layout
 
 | Path | Role |

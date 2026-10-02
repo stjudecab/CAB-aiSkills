@@ -26,9 +26,9 @@ compatibility: >-
   for Enrichr.
 metadata:
   author: Wojciech Rosikiewicz <rosikiewicz@gmail.com>
-  version: "0.2.0"
-  status: draft
-  last_reviewed: "2026-07-14"
+  version: "0.3.0"
+  status: beta
+  last_reviewed: "2026-10-02"
 allowed-tools: shell python
 ---
 
@@ -205,11 +205,38 @@ records the mapping for reproducibility even when labels were already short.
 Inspect inputs and apply [Short set labels](#short-set-labels-important). Only skip shortening when
 labels are already short and unique or the user supplied short names.
 
+For **many peak files in one directory** (same inputs as a homer-mea batch), build a manifest:
+
+```bash
+scripts/build_manifest_from_peaks.sh \
+  --peaksDir /path/to/Peaks \
+  --outManifest /path/to/Peaks_intersection/peaks_manifest.tsv \
+  --labelMode sampleId
+```
+
+See [references/companion-homer-mea-batch.md](references/companion-homer-mea-batch.md).
+
+### Step 0b — Preflight (recommended)
+
+```bash
+scripts/preflight_overlap.sh --manifest /path/to/peaks_manifest.tsv
+# or: --inputPeaks bed1.bed,bed2.bed
+```
+
+Bootstraps the Conda env, checks ≥2 non-empty files, unique labels, and warns when **>5 sets**
+(use UpSet, not Venn-only plots).
+
 ### Step 1 — Run the overlap (always)
 
-1. Create the run directory under `agentResults/` (e.g. `agentResults/genomic-set-analysis-<runId>/`).
+1. Choose **`--outputDir`**:
+   - **Audit / sandbox:** `agentResults/genomic-set-analysis-<runId>/`
+   - **Project delivery** (e.g. next to `Peaks_MEA`): `.../report/Peaks_intersection/` — see
+     [references/project-delivery-layout.md](references/project-delivery-layout.md).
 2. Write `agent_request.txt` and `agent_workflow.md` documenting inputs, label choices, and the CLI below.
-3. Execute from the skill root (or with absolute paths). Scripts auto-bootstrap the persistent
+3. Pick **`--toPlot`** by set count:
+   - **≤5 sets:** `venn,upset,pairwise` (default style)
+   - **≥6 sets:** prefer **`upset,pairwise`** (Venn is often unreadable; script may still emit Venn)
+4. Execute from the skill root (or with absolute paths). Scripts auto-bootstrap the persistent
    env at `~/.cache/ai-skills-env/genomic-set-analysis/conda-env/`; do not recreate Conda envs
    each run:
 
@@ -225,7 +252,21 @@ python scripts/intervene_peaks_combine.py \
   --agentWorkflowFile agent_workflow.md
 ```
 
-This creates `agentResults/factorOverlap.intervene/` with the membership matrix, merged BED,
+**Manifest mode** (≥2 rows, path + tab + label, no header):
+
+```bash
+python scripts/intervene_peaks_combine.py \
+  -i /path/to/Peaks_intersection/peaks_manifest.tsv \
+  -o Sathish2026_STDrep_peaks \
+  --outputDir /path/to/Peaks_intersection \
+  --toPlot upset,pairwise \
+  --runId <YYYYMMDDTHHMMSSZ> \
+  --agentRequestFile /path/to/Peaks_intersection/agent_request.txt \
+  --agentWorkflowFile /path/to/Peaks_intersection/agent_workflow.md \
+  --overwrite
+```
+
+This creates `<outputDir>/<prefix>.intervene/` (e.g. `agentResults/factorOverlap.intervene/`) with the membership matrix, merged BED,
 `*.fromMerged.bed`, Intervene plots, **`pairwiseSignificance/`** (Fisher matrices + clustermaps;
 default on), `sets/`, `setsCounted/`, staged `originalInputs/`, `setLabelsManifest.tsv`, and
 `run_metadata.json`. In GMT mode it also writes `intersections.gmt` and `originalSets.gmt`.
@@ -357,7 +398,10 @@ Before finishing verify:
 
 - ≥2 region files (or a valid GMT/TSV); all paths exist; labels match inputs.
 - Analysis labels are short (≤15 chars when possible), unique, and recorded in `setLabelsManifest.tsv`.
-- The overlap step exited 0 and produced the matrix, `sets/`, `run_metadata.json`, and `logs/intervene_peaks_combine.log`.
+- The overlap step exited 0 and produced the matrix, `setsCounted/` (or `sets/`), `run_metadata.json`, and `logs/intervene_peaks_combine.log`.
+- **Project delivery:** key artifacts are under the user’s **`--outputDir`** (see [project-delivery-layout.md](references/project-delivery-layout.md)), not only `agentResults/` or the skill CWD.
+- For **all-sample overlap** among *N* sets, a sector BED in `setsCounted/` with **N ones** in the bit pattern (e.g. `*__111111_*.bed` for six sets); leading digits = region count.
+- **UpSet** PDF when ≥5 sets; **tribar** pairwise may be skipped (`DataFrame.ix`) — not a failed run if matrix + `setsCounted/` + UpSet exist.
 - `agent_request.txt` and `agent_workflow.md` exist when the agent prepared them (or were passed via CLI flags).
 - If annotation/pathway/expression ran, the **genome build was explicitly confirmed** and recorded.
 - Pathway enrichment used the default filter (top 10 intersections with ≥5 genes; originals with
@@ -378,10 +422,7 @@ Before finishing verify:
   mamba, or conda. Do not fake plots.
 - **`ImportError: cannot import name 'Iterable' from 'collections'`** → the env is on Python ≥3.10;
   Intervene 0.6.4 needs Python 3.8–3.9. Recreate the env pinned to `python<3.10`.
-- **Pairwise plot warns `DataFrame object has no attribute 'ix'`** → a known Intervene/pandas
-  incompatibility in the `tribar` heatmap only. The overlap treats pairwise as best-effort: the
-  matrix, sectors, Venn/UpSet, and the `*_pairwise_frac_matrix.txt` are still produced, and the
-  `color`/`pie` heatmaps usually still render. Do not treat this as a run failure.
+- **Pairwise plot warns `DataFrame object has no attribute 'ix'`** → see [references/troubleshooting.md](references/troubleshooting.md). Tribar only; overlap still succeeds.
 - **Motif / deeptools requested** → explain they are planned and unavailable.
 - **Expression requested without a matrix or conditions** → ask for both; do not invent conditions.
 - **Enrichr unreachable** → report the network requirement; do not fabricate enrichment tables.
@@ -403,9 +444,13 @@ author as the inventor of Intervene, Enrichr, or the annotation method.
 
 ## Resources
 
+- [references/troubleshooting.md](references/troubleshooting.md) — tribar/`.ix`, >5-set Venn, GPFS delivery, six-way sector names.
+- [references/project-delivery-layout.md](references/project-delivery-layout.md) — `Peaks_intersection`-style `--outputDir`.
+- [references/companion-homer-mea-batch.md](references/companion-homer-mea-batch.md) — same peaks as MEA batch overlap.
 - [references/methods.md](references/methods.md) — algorithm, order-independence caveat, script details.
 - [references/inputs-and-outputs.md](references/inputs-and-outputs.md) — input modes, output layout, schema.
 - [references/addons-and-chaining.md](references/addons-and-chaining.md) — how to chain the annotation and pathway skills.
 - [references/citations.md](references/citations.md) — layered attribution and copy-paste citations.
 - [README.md](README.md) — install, examples, prompt table.
 - [examples/evaluation-prompts.md](examples/evaluation-prompts.md) — expected agent behavior.
+- [CHANGELOG.md](CHANGELOG.md) — skill package revisions.

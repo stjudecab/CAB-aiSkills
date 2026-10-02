@@ -76,6 +76,19 @@ pip install -r requirements.txt
 - **Invoke** by skill name `genomic-set-analysis`, or ask the agent to overlap peaks / make a Venn
   or UpSet of BED files / run "IntervenePeaksCombine".
 
+## Operational helpers (beta 0.3.0)
+
+| Script | Purpose |
+|--------|---------|
+| [scripts/build_manifest_from_peaks.sh](scripts/build_manifest_from_peaks.sh) | TSV manifest from one peaks directory (maxdepth 1; optional `--labelMode sampleId`) |
+| [scripts/preflight_overlap.sh](scripts/preflight_overlap.sh) | Env bootstrap check, input validation, >5-set plot hint |
+
+| Reference | Purpose |
+|-----------|---------|
+| [references/troubleshooting.md](references/troubleshooting.md) | Intervene tribar/`.ix`, delivery paths, six-way sectors |
+| [references/project-delivery-layout.md](references/project-delivery-layout.md) | Output next to project folders (e.g. `Peaks_intersection`) |
+| [references/companion-homer-mea-batch.md](references/companion-homer-mea-batch.md) | Overlap the same peaks used in **homer-mea-nextflow-cbd** batch |
+
 ## Quick start
 
 Run from **this directory** (`genomic-set-analysis`) unless you pass absolute paths.

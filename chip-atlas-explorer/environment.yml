@@ -1,0 +1,17 @@
+name: chip-atlas-explorer
+# Installed by scripts/ensure_env.sh into:
+#   ~/.cache/cursor-skills/chip-atlas-explorer/conda-env/
+# Force rebuild: bash scripts/ensure_env.sh --force-rebuild
+channels:
+  - bioconda
+  - conda-forge
+channel_priority: strict
+dependencies:
+  - python=3.11
+  - bedtools
+  - curl
+  - pandas
+  - requests
+  - pyyaml
+  - pybigwig
+  - pytest
