@@ -65,7 +65,27 @@ Shared axis limits are computed across **all** panels in a grid for direct compa
 |------|---------|
 | `--labelPoints GENE1,GENE2` | Highlight IDs present in `--nameCol` (or regions mapped via `Gene_2kb` when `--identifyRegionByGeneName Yes`) |
 | `--plotGeneNames Yes\|No` | Draw text labels (default Yes; use No for many points) |
-| `--plotDiffGeneMark Yes\|No` | Append (↑)/(↓)/(NS) to labels from differential status (auto-enabled when `--labelPoints` is set) |
+| `--plotDiffGeneMark Yes\|No` | Append (↑)/(↓)/(NS) to labels from differential status (auto-enabled when `--labelPoints` is set; pass `No` to turn off) |
+
+### Differential-status label suffixes (`--plotDiffGeneMark`)
+
+Requires `--labelPoints` and `--plotGeneNames Yes`; on by default once `--labelPoints` is given. The script labels each highlighted feature as `NAME (↑)`, `NAME (↓)`, or `NAME (NS)` using the **same** `--fcCut` and `--fdrCut` rules as volcano point colouring:
+
+| Label suffix | Meaning |
+|--------------|---------|
+| `(↑)` | Significant up: `sigCol < fdrCut` and fold change above positive threshold |
+| `(↓)` | Significant down: `sigCol < fdrCut` and fold change below negative threshold |
+| `(NS)` | Not significant and/or fold change below cutoff (non-differential in that panel) |
+
+For a `log2FC` column, thresholds use `fc_thr = log2(fcCut)` (e.g. `fcCut=2` → compare to ±1).
+
+**Typical request:** “Mark MYC on the volcano grid and show if it’s up, down, or not DE at each timepoint” →
+
+```bash
+--labelPoints MYC --plotGeneNames Yes --plotDiffGeneMark Yes
+```
+
+Often deliver **two** outputs: unlabeled grid + labeled grid with distinct output prefixes. Works on volcano and MA grids; prefer one or few genes per figure.
 
 ## Thresholds
 

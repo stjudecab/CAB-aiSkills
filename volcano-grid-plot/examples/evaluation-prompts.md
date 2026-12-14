@@ -39,6 +39,19 @@
 - Detect mismatch; harmonize to canonical `log2FC` in `prepared/` copies.
 - Write `column_renames.tsv`; explain to user before plotting.
 
+## Timecourse — label gene with differential marks
+
+**User:** Plot a 1×6 volcano grid for six RNA-seq timepoints (3h–72h). Also provide a second version where **exampleGeneName** is marked, showing whether it is up, down, or not differential at each timepoint.
+
+**Expected agent behavior:**
+
+1. Build manifest with sequential `sampleLabel` values (`3h`, `6h`, …).
+2. Run base grid: `--cols 6 --rows 1`, no `--labelPoints`.
+3. Run labeled grid: same layout plus `--labelPoints exampleGeneName --plotGeneNames Yes --plotDiffGeneMark Yes`.
+4. Use distinct output prefixes (e.g. `*_1x6` and `*_1x6_exampleGeneName`).
+5. Log should report `1 out of 1 label points were found` per panel for FXN.
+6. Summarize FXN status per timepoint from suffixes: `(↑)` / `(↓)` / `(NS)`.
+
 ## Region labeling by gene
 
 **User:** Highlight TP53 on ChIP peak differential table (regions as IDs).

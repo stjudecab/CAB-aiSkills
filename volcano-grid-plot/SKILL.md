@@ -5,8 +5,10 @@ description: >-
   differential gene-expression or differential binding tables (RNA-seq, ChIP-seq,
   ATAC-seq, Cut&Run, multi-omics). Auto-detect or harmonize column names for
   log2FC, p-value/FDR, gene/region IDs, and average expression; highlight genes
-  of interest. Use when the user asks for volcano plot grids, MA plot grids,
-  multi-panel DE figures, or timecourse differential visualization.
+  of interest with optional per-panel differential-status suffixes (↑)/(↓)/(NS).
+  Use when the user asks for volcano plot grids, MA plot grids, multi-panel DE
+  figures, timecourse differential visualization, or labeled genes showing
+  up/down/non-significant status across panels.
 license: CC-BY-NC-SA-4.0
 compatibility: >-
   Requires Python 3.9+ with pandas, numpy, matplotlib, seaborn. Local filesystem
@@ -15,7 +17,7 @@ metadata:
   author: Wojciech Rosikiewicz <rosikiewicz@gmail.com>
   version: "1.1.0"
   status: stable
-  last_reviewed: "2026-05-19"
+  last_reviewed: "2026-05-22"
 allowed-tools: shell python
 ---
 
@@ -32,6 +34,7 @@ Use this skill when the user asks to:
 - Create a **volcano plot grid** or **MA plot grid** from multiple contrasts or timepoints.
 - Visualize **differential gene expression** or **differential binding** results side by side.
 - Highlight specific **genes** or **regions** on volcano/MA panels.
+- Label a gene of interest **with differential-status markers** — `GENE (↑)`, `GENE (↓)`, or `GENE (NS)` on each panel (see [Use case: labeled gene with differential marks](#use-case-labeled-gene-with-differential-marks)).
 - Compare **1h vs 2h**, treatment vs control, or any manifest of DE tables in one figure.
 - As an optional fallback, plot a completed DE table when a separate report-rendering stage failed; these figures do not replace or complete that report.
 
@@ -52,7 +55,7 @@ Use this skill when the user asks to:
 - **Plot types**: `--plotsToPlot volcano`, `ma`, or `volcano,ma` (default both).
 - **Column overrides**: `--fcCol`, `--sigCol`, `--nameCol`, `--aveExprCol` (after header inspection).
 - **Thresholds**: `--fcCut` (default `2`), `--fdrCut` (default `0.05`).
-- **Labels**: `--labelPoints`, `--plotGeneNames`, `--plotDiffGeneMark` (auto-on with `--labelPoints`; marks ↑ up, ↓ down, NS not significant), `--identifyRegionByGeneName`.
+- **Labels**: `--labelPoints`, `--plotGeneNames`, `--plotDiffGeneMark` (auto-on with `--labelPoints`; marks ↑ up, ↓ down, NS not significant; see use case below), `--identifyRegionByGeneName`.
 - **Axis limits**: `--customAbsMaxFC`, `--customMaxP`, `--customAbsMinAveExpr`, `--customAbsMaxAveExpr` (`auto` or numeric).
 - Full list: `python scripts/volcano_ma_grid.py --help`.
 
@@ -115,6 +118,46 @@ For MA plots, note that this script colors points by fold-change threshold only;
 
 Run from the **skill root** (`volcano-grid-plot/`). Use absolute paths in the manifest when the working directory may vary.
 
+#### Use case: labeled gene with differential marks
+
+When the user asks to **mark** or **highlight** one or a few genes and show whether each is **up**, **down**, or **not differential** in every panel, use all three flags together:
+
+| Flag | Value | Role |
+|------|-------|------|
+| `--labelPoints` | `FXN` or `GENE1,GENE2` | Gene symbols (or region IDs) to highlight |
+| `--plotGeneNames` | `Yes` | Draw text labels (default; required for suffixes) |
+| `--plotDiffGeneMark` | `Yes` | Append status from `--fcCut` / `--fdrCut` on each panel |
+
+**Suffix rules** (same thresholds as volcano colouring; evaluated per panel):
+
+| Suffix | Condition |
+|--------|-----------|
+| `(↑)` | `sigCol < fdrCut` and `fcCol > fc_thr` |
+| `(↓)` | `sigCol < fdrCut` and `fcCol < -fc_thr` |
+| `(NS)` | otherwise (not significant and/or FC below cutoff) |
+
+For `log2FC` columns, `fc_thr = log2(fcCut)` (default `fcCut=2` → ±1 on the axis).
+
+**Example — six timepoints, one row, FXN labeled with status:**
+
+```bash
+python scripts/volcano_ma_grid.py \
+  <manifest.tsv> \
+  <outputPrefix>_FXN \
+  --plotsToPlot volcano \
+  --fcCol log2FC --sigCol FDR --nameCol geneSymbol \
+  --cols 6 --rows 1 \
+  --labelPoints FXN \
+  --plotGeneNames Yes \
+  --plotDiffGeneMark Yes
+```
+
+Deliver **two figures** when the user wants both an unlabeled grid and a labeled version: run once without `--labelPoints`, then again with `--labelPoints` and `--plotDiffGeneMark Yes`. Use distinct output prefixes (e.g. `run_1x6` and `run_1x6_FXN`).
+
+**Agent defaults:** Suffixes are auto-enabled whenever `--labelPoints` is set. Tell the user the labels carry up/down/NS status, and pass `--plotDiffGeneMark No` only if they want plain gene names.
+
+Works on **volcano and MA** grids. Best for **one or few** labels; many overlapping labels become unreadable (`--plotGeneNames No` still draws larger points without text).
+
 ### Step 5 — Execute and verify
 
 1. Create `agentResults/volcano-grid-plot-<YYYYMMDDTHHMMSSZ>/`.
@@ -174,7 +217,8 @@ Before finishing, verify:
 - Column roles were identified or confirmed by the user.
 - Cross-file column semantics are consistent (or harmonized with documented renames).
 - Requested plot files exist at 300 DPI (PNG) and PDF.
-- Highlighted genes (`--labelPoints`) were found (check log for match counts).
+- Highlighted genes (`--labelPoints`) were found (check log for match counts, e.g. `N out of M label points were found`).
+- If the differential marks are on (default with `--labelPoints`), confirm labels use `(↑)` / `(↓)` / `(NS)` as expected per panel.
 - `run_metadata.json` and `logs/volcano_ma_grid.log` exist in the run directory.
 - No CRITICAL errors in `logs/volcano_ma_grid.log`.
 
@@ -199,4 +243,10 @@ Typical columns: `geneSymbol`, `log2FC`, `FDR`, `AveExpr`.
 
 ```bash
 --fcCol log2FC --sigCol FDR --nameCol geneSymbol --aveExprCol AveExpr
+```
+
+**Labeled gene with differential marks** (e.g. FXN on a 1×6 timecourse):
+
+```bash
+--labelPoints FXN --plotGeneNames Yes --plotDiffGeneMark Yes
 ```
