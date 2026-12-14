@@ -438,9 +438,10 @@ CATALOG = [
     ("target_enrichment", "On-target rate and target coverage (targeted designs only)", "AVAILABLE",
      ["sample:picard_hs|table:on_bait_sequencing_depth|table:mean_target_coverage|table:target_on_rate"],
      "picard CollectHsMetrics I=<bam> O=<out> R=<ref.fa> BAIT_INTERVALS=<bait.interval_list> TARGET_INTERVALS=<target.interval_list>"),
-    ("context_conversion", "Separate CHG and CHH conversion", "MISSING_RUNNABLE", ["sample:chg+chh"],
-     "zcat <sample>_CHG.bedGraph.gz | awk '{m+=$5;u+=$6} END{print 100*m/(m+u)}' (and CHH; several billion lines for WGBS, run it as a "
-     "batch job), or give Bismark splitting reports / CHG and CHH columns in a metrics table"),
+    ("context_conversion", "Separate CHG and CHH conversion", "DERIVED", ["sample:chg+chh"],
+     "derived by `evaluate` from per-sample CHG and CHH bedGraphs (MethylDackel extract --CHG --CHH; TwistBFX "
+     "METHYLATION/Coverage_bdg/<sample>_CHG|CHH.bedGraph.gz); without them give Bismark splitting reports or CHG and CHH columns "
+     "in a metrics table"),
     ("per_read_nonconversion", "Per-read non-conversion (reads with >=3 methylated non-CpG calls)", "MISSING_RUNNABLE", ["sample:bam"],
      "bismark_methylation_extractor / MethylDackel per-read tools over a BAM subsample; fraction of reads failing the Bismark 3-call filter"),
     ("genomic_context", "Methylation at CpG islands, promoters, repeats (expected geography)", "MISSING_NEEDS_INPUT", ["input:annotation_bed"],
@@ -452,7 +453,7 @@ CATALOG = [
 ]
 
 
-def build_inventory(dl: gen.Delivery, samples: list[str], has_controls: bool, derived_ok: dict[str, bool], scope_targeted: bool) -> pd.DataFrame:
+def build_inventory(dl: gen.Delivery, samples: list[str], has_controls: bool, derived_ok: dict[str, bool | dict[str, bool]], scope_targeted: bool) -> pd.DataFrame:
     """One row per (test, sample) saying where the evidence comes from.
 
     Status: AVAILABLE, DERIVED, DERIVED_FAILED, MISSING_RUNNABLE, MISSING_NEEDS_INPUT, NOT_APPLICABLE or AVAILABLE_NOT_PARSED.
@@ -461,7 +462,8 @@ def build_inventory(dl: gen.Delivery, samples: list[str], has_controls: bool, de
         dl (mqc_generic.Delivery): Loaded inputs (any layout).
         samples (list[str]): Sample IDs.
         has_controls (bool): Control (spike-in) values exist.
-        derived_ok (dict[str, bool]): test -> derivation succeeded (DERIVED tests only).
+        derived_ok (dict[str, bool | dict[str, bool]]): test -> derivation succeeded (DERIVED tests only); a dict maps
+            sample -> succeeded for per-sample derivations.
         scope_targeted (bool): At least one targeted sample (target_enrichment applies).
 
     Returns:
@@ -493,7 +495,10 @@ def build_inventory(dl: gen.Delivery, samples: list[str], has_controls: bool, de
                 status = "MISSING_NEEDS_INPUT"
             elif all(have):
                 status = base_status
-                if base_status == "DERIVED" and not derived_ok.get(tid, True):
+                done = derived_ok.get(tid, True)
+                if isinstance(done, dict):  # per-sample derivation result (context_conversion)
+                    done = done.get(s, True)
+                if base_status == "DERIVED" and not done:
                     status = "DERIVED_FAILED"
             else:
                 status = "MISSING_NEEDS_INPUT" if base_status == "MISSING_NEEDS_INPUT" else "MISSING_RUNNABLE"

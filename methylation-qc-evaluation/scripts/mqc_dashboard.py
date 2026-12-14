@@ -62,7 +62,7 @@ LIMITATIONS = [
     "Verdicts are deterministic rules on delivered and derived metrics; a flag is a prompt to look, not a verdict on the experiment.",
     "Protocol, scope, replicate groups and control expectations come from the reviewed sample sheet or manifest and the control table; none was inferred.",
     "Metrics that no input provided are not assessed; a missing core metric (depth, mapping rate, non-CpG conversion) prevents a GOOD verdict.",
-    "BAM-level checks (per-read non-conversion), separate CHG/CHH conversion, genomic-context geography, SNP identity and FastQC content appear in the evidence inventory when absent.",
+    "BAM-level checks (per-read non-conversion), separate CHG/CHH conversion (derived from CHG/CHH bedGraphs when delivered), genomic-context geography, SNP identity and FastQC content appear in the evidence inventory when absent.",
     "Thresholds for TAPS and Illumina 5-base are thinner than for BS-seq and EM-seq: published pass/fail limits are scarce, so many lines are grade B documentation values or grade L lab defaults.",
     "CpG fractions use the baseline named on the sample page and in the dataset findings (reference genome count, panel count, or, as a relative fallback, the CpGs seen in this run).",
 ]
@@ -101,7 +101,7 @@ DESC = {
  "meth_high_frac": "Fraction of CpGs more than 90% methylated.",
  "autosome_range_pp": "Spread (percentage points) of mean methylation between autosomes; large spread suggests copy-number or technical effects.",
  "replicate_pearson": "Pearson correlation of CpG methylation with the least similar replicate of the same group (CpGs covered in both).",
- "chg_pct": "Methylation at CHG cytosines (for example from a Bismark report); near zero after complete conversion except in plants and some neurons.",
+ "chg_pct": "Methylation at CHG cytosines (from a Bismark report or derived from a CHG bedGraph); near zero after complete conversion except in plants and some neurons.",
  "chh_pct": "Methylation at CHH cytosines; the most sensitive non-conversion readout in mammalian DNA.",
  "noncpg_pct": "Methylation at CHG and CHH cytosines, which are almost always unmodified: a direct measure of non-conversion. CAB standard: at most 3%.",
  "ctrl_unmeth_kit_max": "Methylation of the unmethylated kit control (lambda); should be near 0 if conversion worked.",

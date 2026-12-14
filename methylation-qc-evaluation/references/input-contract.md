@@ -64,7 +64,7 @@ One TSV row per sample. Column names are case-insensitive; spaces and punctuatio
 | `picard_wgs` (`wgs_metrics`) | Picard CollectWgsMetrics |
 | `picard_hs` (`hs_metrics`) | Picard CollectHsMetrics (targeted designs) |
 | `picard_insert` (`insert_size_metrics`), `picard_gc` (`gc_bias_summary_metrics`) | Picard insert size / GC bias summary |
-| `chg`, `chh` | CHG / CHH bedGraphs (presence only; listed in the inventory) |
+| `chg`, `chh` | MethylDackel CHG / CHH bedGraphs (chrom, start, end, pct, nM, nU); `evaluate` sums nuclear calls into CHG / CHH methylation (section 3) |
 | `bam`, `trimming`, `fastqc`, `vcf` | presence only (inventory) |
 
 Other columns are ignored and named in the log. The run stops (exit status 2, every problem listed) when a required
@@ -119,6 +119,24 @@ the advice to map it with scale 0.01.
 
 When only CHG and CHH percentages exist (no counts), `methylation_percentage_nonCpG` is the higher of the two (a
 conservative stand-in for the count-weighted value; logged).
+
+**CHG / CHH from bedGraphs** (`--contextConversion auto`, the default): when a sample has both a `chg` and a `chh`
+bedGraph (manifest columns, or `METHYLATION/Coverage_bdg/<sample>_CHG|CHH.bedGraph.gz` in a TwistBFX-style delivery),
+`evaluate` streams each file (through `pigz -dc` when available) and sums the methylated and unmethylated calls of nuclear
+contigs; chrM and contigs named like controls (`spike`, `technical`, `lambda`, `puc19`, `phix`) are left out and counted in
+the log. Results:
+
+- `chg_pct`, `chh_pct` = 100 x methylated / (methylated + unmethylated), filled only when no metrics table gives them;
+- `noncpg_pct` = count-weighted CHG+CHH, filled **only when no input gives a non-CpG value**, so the conversion rule is never
+  judged on two definitions; when a delivered value exists and differs by more than 0.5 percentage points, a dataset finding
+  names the samples;
+- inventory `context_conversion` = DERIVED (DERIVED_FAILED for a sample whose file cannot be read; MISSING_RUNNABLE with
+  `--contextConversion off`); every derived value is listed in `tables/input_sources.tsv` as `derived: <file>`.
+
+Cost: a WGS CHH bedGraph has billions of rows (about 20-30 min of CPU per 45x WGS sample, CHG + CHH, with
+pigz; 10 such samples took 29 min with `--threads 8`). `--threads N` reads N files in parallel;
+results are cached in `<outDir>/derived/context_cache.json` by file size and mtime, so reruns into the same output directory
+are instant. `--chroms` limits the sums but every file is still read in full.
 
 ## 4. `column_renames.tsv`
 

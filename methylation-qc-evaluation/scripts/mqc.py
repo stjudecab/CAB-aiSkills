@@ -216,6 +216,110 @@ def derive_cpg(dl: gen.Delivery, sheet: pd.DataFrame, out: Path, chroms: set[str
     return stats, pairs, int(union.size), ok
 
 
+def context_task(task: tuple) -> tuple:
+    """Worker for ``derive_context``: count one CHG or CHH bedGraph (module level so a process pool can pickle it).
+
+    Args:
+        task (tuple): (sample, context, path, chroms, inverted).
+
+    Returns:
+        tuple: (sample, context, counts dict or None, error message or None).
+    """
+    s, ctx, path, chroms, inverted = task
+    try:
+        return s, ctx, gen.context_counts(Path(path), chroms, inverted), None
+    except Exception as exc:  # noqa: BLE001  (reported per sample as DERIVED_FAILED)
+        return s, ctx, None, str(exc)
+
+
+def derive_context(dl: gen.Delivery, sheet: pd.DataFrame, out: Path, chroms: set[str] | None, threads: int) -> tuple[dict, dict]:
+    """CHG and CHH methylation per sample from the per-context bedGraphs; cached in ``out/derived`` by file signature.
+
+    Each file is streamed once (a WGS CHH bedGraph has billions of rows: about 20-30 min of CPU per 45x WGS sample and
+    context pair with pigz); ``threads`` files are read in parallel. Control-only libraries are included (their non-CpG level is shown).
+
+    Args:
+        dl (mqc_generic.Delivery): Loaded inputs.
+        sheet (pd.DataFrame): Validated sheet.
+        out (Path): Output directory.
+        chroms (set[str] | None): Chromosome subset.
+        threads (int): Files read in parallel (processes).
+
+    Returns:
+        tuple: (sample -> {"CHG": counts, "CHH": counts}, sample -> derivation succeeded). Samples without both files are absent.
+    """
+    files = {s: (dl.files[s].get("chg"), dl.files[s].get("chh")) for s in sheet.index}
+    usable = [s for s in sheet.index if files[s][0] and files[s][1]]
+    if not usable:
+        return {}, {}
+    derived_dir = out / "derived"
+    derived_dir.mkdir(parents=True, exist_ok=True)
+    cache_path = derived_dir / "context_cache.json"
+    sig = {"files": {s: file_signature([files[s][0][0], files[s][1][0]]) for s in usable}, "chroms": sorted(chroms) if chroms else None,
+           "inverted": {s: sheet.loc[s, "INVERTED"] for s in usable}, "exclude": gen.CONTEXT_EXCLUDE_RE.pattern}
+    if cache_path.exists():
+        cached = json.loads(cache_path.read_text())
+        if cached.get("sig") == sig:
+            LOG.info("derived CHG/CHH statistics reused from cache")
+            return cached["counts"], cached["ok"]
+    tasks = [(s, ctx, str(files[s][i][0]), chroms, sheet.loc[s, "INVERTED"] == "yes") for s in usable for i, ctx in enumerate(("CHG", "CHH"))]
+    LOG.info(f"reading {len(tasks)} CHG/CHH bedGraphs with {threads} worker(s); a WGS CHH file takes minutes")
+    results = []
+    if threads > 1:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=threads) as pool:
+            results = list(pool.map(context_task, tasks))
+    else:
+        results = [context_task(t) for t in tasks]
+    counts, ok = {}, {s: True for s in usable}
+    for s, ctx, c, err in results:
+        if err:
+            LOG.warning(f"{ctx} bedGraph of {s} could not be read: {err}")
+            ok[s] = False
+        else:
+            counts.setdefault(s, {})[ctx] = c
+            LOG.info(f"{s} {ctx}: {c['pct']:.3f}% methylated ({c['meth'] + c['unmeth']:,} calls; {c['excluded_calls']:,} calls on chrM/control contigs left out)")
+    counts = {s: d for s, d in counts.items() if ok[s]}
+    cache_path.write_text(json.dumps({"sig": sig, "counts": counts, "ok": ok}))
+    return counts, ok
+
+
+def control_outlier_note(ctrl_rows: list[dict], sheet: pd.DataFrame, min_dev_pp: float = 20.0) -> str | None:
+    """Flag a control whose methylation in one sample is far from the rest of the run (works without control expectations).
+
+    Controls are judged only against declared expectations, so without ``--controls`` a single contaminated or mislabelled
+    library (for example a methylated control appearing in one sample) would go unnoticed. This compares every usable control
+    value of a biological sample with the median of the same control across biological samples (at least three values) and
+    reports deviations of ``min_dev_pp`` percentage points or more. Informational: no verdict changes.
+
+    Args:
+        ctrl_rows (list[dict]): Control detail rows (sample, contig, observed_pct, usable).
+        sheet (pd.DataFrame): Validated sheet (NAME, ROLE).
+        min_dev_pp (float): Deviation from the run median that is reported (percentage points).
+
+    Returns:
+        str | None: Dataset finding or None.
+    """
+    by = {}
+    for r in ctrl_rows:
+        if r["usable"] and not is_missing(r["observed_pct"]) and sheet.loc[r["sample"], "ROLE"] == "sample":
+            by.setdefault(r["contig"], []).append((r["sample"], float(r["observed_pct"])))
+    hits = []
+    for contig, vals in sorted(by.items()):
+        if len(vals) < 3:
+            continue
+        med = float(np.median([v for _, v in vals]))
+        for s, v in vals:
+            if abs(v - med) >= min_dev_pp:
+                hits.append(f"{contig} in {sheet.loc[s, 'NAME']} reads {v:.1f}% vs a run median of {med:.1f}% (n={len(vals)})")
+    if not hits:
+        return None
+    return ("Control outlier(s) within the run (not judged; independent of control expectations): " + "; ".join(hits) +
+            f". A deviation of >= {min_dev_pp:g} percentage points from the other libraries suggests control DNA from another "
+            "source (for example a methylated control carried into this library), a labelling error or very low coverage; check "
+            "the library preparation record before using this control for that sample.")
+
+
 def control_polarity_note(ctrl_rows: list[dict]) -> str | None:
     """Plausibility check on lambda/pUC19: the NEB and Illumina convention is lambda unmethylated and pUC19 methylated.
 
@@ -269,6 +373,25 @@ def run(args) -> dict:
         metrics[k] = [mb[s][k] for s in metrics.index]
 
     chroms = set(args.chroms.split(",")) if args.chroms else None
+    ctx_counts, ctx_ok, ctx_findings = {}, {}, []
+    if args.contextConversion != "off":
+        ctx_counts, ctx_ok = derive_context(dl, sheet, out, chroms, max(1, args.threads))
+    for s, d in ctx_counts.items():
+        # Delivered CHG / CHH values win; derived ones fill the gap. The combined non-CpG value (count-weighted CHG+CHH)
+        # is used only when the delivery has none, so the conversion rule is never judged on two different definitions.
+        src = {c: str(dl.files[s]["chg" if c == "CHG" else "chh"][0]) for c in ("CHG", "CHH")}
+        for col, c in (("chg_pct", "CHG"), ("chh_pct", "CHH")):
+            if is_missing(metrics.loc[s, col]):
+                metrics.loc[s, col] = d[c]["pct"]
+                dl.sources.append({"sample": s, "metric": f"methylation_percentage_{c}", "value": d[c]["pct"], "source": f"derived: {src[c]}"})
+        m_ = d["CHG"]["meth"] + d["CHH"]["meth"]
+        n_ = m_ + d["CHG"]["unmeth"] + d["CHH"]["unmeth"]
+        combined = 100.0 * m_ / n_ if n_ else float("nan")
+        if is_missing(metrics.loc[s, "noncpg_pct"]):
+            metrics.loc[s, "noncpg_pct"] = combined
+            dl.sources.append({"sample": s, "metric": "methylation_percentage_nonCpG", "value": combined, "source": "derived: count-weighted CHG+CHH bedGraphs"})
+        elif not is_missing(combined) and abs(combined - metrics.loc[s, "noncpg_pct"]) > 0.5:
+            ctx_findings.append(f"{metrics.loc[s, 'NAME']}: delivered {metrics.loc[s, 'noncpg_pct']:.2f}% vs {combined:.2f}% from the CHG/CHH bedGraphs")
     cpg_stats, pairs, union_n, ok = {}, pd.DataFrame(columns=PAIR_COLUMNS), 0, {}
     if not args.skipCpg:
         cpg_stats, pairs, union_n, ok = derive_cpg(dl, sheet, out, chroms, args.minCov)
@@ -307,12 +430,30 @@ def run(args) -> dict:
     derived_ok = {"mbias": all(not is_missing(mb[s]["mbias_max_dev_pp"]) for s in metrics.index if dl.files[s]["mbias"]),
                   "cpg_coverage": all(ok.values()) if ok else False,
                   "meth_distribution": all(ok.values()) if ok else False,
-                  "replicate_concordance": (all(ok.values()) and len(ok) > 1) if ok else False}
+                  "replicate_concordance": (all(ok.values()) and len(ok) > 1) if ok else False,
+                  "context_conversion": ctx_ok}
     inventory = inp.build_inventory(dl, list(sheet.index), dl.spikes is not None, derived_ok, bool((sheet["SCOPE"] == "targeted").any()))
     if args.skipCpg:  # derived tests were not attempted
         inventory.loc[inventory["test"].isin(["cpg_coverage", "meth_distribution", "replicate_concordance"]), "status"] = "MISSING_RUNNABLE"
+    if args.contextConversion == "off":
+        sel = (inventory["test"] == "context_conversion") & (inventory["status"] == "DERIVED")
+        inventory.loc[sel, "status"] = "MISSING_RUNNABLE"
+        inventory.loc[sel, "fill"] = "rerun evaluate without --contextConversion off (reads the CHG/CHH bedGraphs)"
     findings = assess.dataset_findings(metrics, verdicts, groups, sheet, unlisted, inventory, has_ctrl_exp, control_polarity_note(ctrl_rows))
     findings.insert(0, {"scope": "inputs", "message": dl.notes[0][0].upper() + dl.notes[0][1:] + "."})
+    outlier = control_outlier_note(ctrl_rows, sheet)
+    if outlier:
+        findings.append({"scope": "controls", "message": outlier})
+    if ctx_counts:
+        findings.append({"scope": "conversion", "message": f"CHG and CHH methylation derived from the per-context bedGraphs for {len(ctx_counts)} sample(s) "
+                         "(nuclear contigs; chrM and spike-in/technical contigs left out). Shown per context; the conversion rule still uses the "
+                         "delivered non-CpG value when there is one."})
+    if ctx_findings:
+        findings.append({"scope": "conversion", "message": "Delivered non-CpG methylation differs by more than 0.5 percentage points from the "
+                         "count-weighted CHG+CHH value of the bedGraphs for: " + "; ".join(ctx_findings) + ". Check which contigs the pipeline included."})
+    failed_ctx = [metrics.loc[s, "NAME"] for s, v in ctx_ok.items() if not v]
+    if failed_ctx:
+        findings.append({"scope": "conversion", "message": "CHG/CHH bedGraphs could not be read for: " + ", ".join(failed_ctx) + " (see logs/mqc.log)."})
     missing_lines = gen.missing_metric_report(summary, list(sheet.index), sheet["SCOPE"].to_dict())
     for line in missing_lines:
         LOG.warning(line)
@@ -357,7 +498,7 @@ def run(args) -> dict:
               "manifest": str(args.manifest) if args.manifest else None, "metricsTable": ";".join(str(t) for t in args.metricsTable or []) or None,
               "columnRenames": str(args.columnRenames) if args.columnRenames else None, "rules": str(args.rules),
               "controls": str(args.controls) if args.controls else None, "controlProfile": args.controlProfile, "chroms": args.chroms,
-              "minCov": args.minCov, "skipCpg": args.skipCpg, "genome": args.genome, "refCpgCount": args.refCpgCount, "cpgStrandMode": args.cpgStrandMode}
+              "minCov": args.minCov, "skipCpg": args.skipCpg, "contextConversion": args.contextConversion, "threads": args.threads, "genome": args.genome, "refCpgCount": args.refCpgCount, "cpgStrandMode": args.cpgStrandMode}
     run_name = args.runName or (Path(args.deliveryDir).name if args.deliveryDir else Path(args.manifest).stem)
     ctx = {"out": out, "run_name": run_name, "metrics": metrics, "verdicts": verdicts, "long_results": long_results, "groups": groups,
            "pairs": pairs, "inventory": inventory, "ctrl_rows": ctrl_rows, "sheet": sheet, "cpg_stats": cpg_stats, "cpg_denom": cpg_denom, "mbias": mb,
@@ -434,6 +575,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--cpgStrandMode", default="auto", choices=["auto", "merged", "both"], help="merged: one site per CpG; both: C and G are separate sites (reference count doubled)")
     p.add_argument("--minCov", type=int, default=10, help="minimum coverage in both samples for replicate concordance (ENCODE: 10)")
     p.add_argument("--skipCpg", action="store_true", help="do not read the CpG tables (coverage, distribution and concordance are then reported as missing)")
+    p.add_argument("--contextConversion", default="auto", choices=["auto", "off"],
+                   help="auto (default): derive CHG and CHH methylation from per-sample CHG/CHH bedGraphs when present (WGS: minutes per "
+                        "sample, cached in outDir/derived); off: skip (the inventory then lists context_conversion as missing)")
+    p.add_argument("--threads", type=int, default=1, help="bedGraphs read in parallel for --contextConversion (processes; default 1)")
     p.add_argument("--runName", default=None)
     p.add_argument("--outDir", type=Path, required=True)
     args = ap.parse_args(argv)

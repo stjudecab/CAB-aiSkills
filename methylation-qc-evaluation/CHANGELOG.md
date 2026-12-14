@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-14 (0.4.0)
+
+- CHG / CHH methylation is derived per sample from delivered CHG and CHH bedGraphs (TwistBFX `METHYLATION/Coverage_bdg/`
+  or manifest paths) when no report or metrics table gives it: counts are streamed (pigz when available), mitochondrial
+  and spike-in contigs are excluded, results are cached in `derived/context_cache.json`. The inventory marks
+  `context_conversion` DERIVED (or DERIVED_FAILED per sample); the non-CpG conversion proxy is filled from the same counts
+  only when the delivery lacks it, and a finding is raised when a delivered value differs by more than 0.5 points.
+  New options `--contextConversion {auto,off}` and `--threads` (10 WGS samples at 45x: 29 min with 8 threads).
+- Controls that are not judged (no `--controls` / `--controlProfile`) are compared with the median of at least three
+  biological samples; a reading at least 20 points away is named as an informational finding (verdicts unchanged).
+- The evidence inventory accepts per-sample derived status.
+- New tests `tests/test_context_and_controls.py` (7).
+
 ## 2026-12-14 (0.3.0)
 
 - `skill_env.py` detects the active venv by `sys.prefix` and re-executes the unresolved venv interpreter; comparing resolved interpreter paths matched the host Python (a venv's `bin/python` is a symlink to it) and skipped activating the venv.

@@ -5,7 +5,7 @@ license: CC-BY-NC-SA-4.0
 compatibility: "Python 3.10-3.12 with numpy, pandas, matplotlib and pytest in a persistent venv (bash scripts/ensure_env.sh; cache ~/.cache/cursor-skills/methylation-qc-evaluation/venv/; environment.yml is an equivalent Conda spec). Local filesystem only; no network after setup. MethylDackel, Bismark, Picard and samtools are optional and only named as gap-filling commands, never run."
 metadata:
   author: Wojciech Rosikiewicz <rosikiewicz@gmail.com>
-  version: "0.3.0"
+  version: "0.4.0"
   status: draft
   generated_by: skill-forge
   last_reviewed: "2026-12-14"
@@ -55,6 +55,9 @@ One of two layouts ([references/input-contract.md](references/input-contract.md)
   methylated or unmethylated. Without them controls are shown, not judged.
 - `--genome` (hg19|hg38|mm10|mm39) or `--refCpgCount N`: absolute CpG baseline; `--cpgStrandMode`, `--chroms`, `--minCov` (10),
   `--skipCpg`, `--runName`.
+- `--contextConversion` (`auto` | `off`, default `auto`): derive CHG / CHH methylation per sample from delivered CHG and
+  CHH bedGraphs (TwistBFX `METHYLATION/Coverage_bdg/`, manifest `chg_file`/`chh_file`) when no report gives them; also
+  fills the non-CpG conversion proxy when it is missing. `--threads N` (1) reads several bedGraphs at once.
 
 Sheet/manifest options: `NAME`, `ROLE` (`sample` | `control_library`), `INCLUDED`, `PAIRED`, `EXPECTED_CPG_MIN/MAX` (default
 30-70%), `CH_METHYLATION_EXPECTED` (`yes` switches off the non-CpG proxy), `INVERTED` (`yes` for percent-unmodified calls).
@@ -112,8 +115,10 @@ Sheet/manifest options: `NAME`, `ROLE` (`sample` | `control_library`), `INCLUDED
    ```
 
    Exit 0 on success, 2 on invalid inputs. CpG tables are read once and cached in `qc/derived/`; allow ~1-2 min and a few
-   GB of memory per 30M-CpG sample (`--chroms chr1` for a quick look). `evaluate` is single-threaded: on a batch scheduler
-   request one core and the total memory (about 7 GB was observed for ~200 samples); split very large cohorts into batches.
+   GB of memory per 30M-CpG sample (`--chroms chr1` for a quick look). CHG / CHH bedGraphs are streamed once (about 20-30 min
+   of CPU per 45x whole-genome sample, under 1 GB per worker; 10 samples took 29 min with 8 threads) and cached in `qc/derived/context_cache.json`; `--threads N` reads N at
+   once, `--contextConversion off` skips them. On a batch scheduler request `--threads` cores and the total memory (about
+   7 GB was observed for ~200 samples, 13 GB for 10 whole-genome samples); split very large cohorts into batches.
 7. **Verify**: exit 0; `qc/QC_report.html`, `qc/summary.json`, `qc/tables/*.tsv` and `qc/logs/mqc.log` exist; scan the log for
    WARNING/ERROR (missing metrics are expected warnings and must be reported); with the recorder, `finalize` and `validate`.
 8. **Report**: run directory, layout, column mapping, verdict counts, flagged samples with reasons, missing evidence,
@@ -139,7 +144,7 @@ Under `--outDir`: `QC_report.html` (self-contained dashboard with the CAB aiSkil
 library and coverage, conversion and controls, M-bias, replicates, evidence inventory, methods and thresholds,
 provenance), `QC_report.md`, `summary.json`, `tables/` (sample_metrics, sample_verdicts, rule_results, replicate_groups,
 replicate_pairs, evidence_inventory, controls, input_sources, input_mapping), `figures/` (300-dpi PNG + PDF), `derived/`
-(CpG cache), `logs/mqc.log`, `logs/commands.log`. Rules at a glance: [references/qc-rules.md](references/qc-rules.md).
+(CpG cache, `context_cache.json`), `logs/mqc.log`, `logs/commands.log`. Rules at a glance: [references/qc-rules.md](references/qc-rules.md).
 
 ## Persistent Runtime Environment
 
@@ -178,6 +183,7 @@ Illumina DRAGEN, Ziller et al. 2015; Bismark, MethylDackel, Biscuit, Picard, Qua
 - Missing core evidence yields INCONCLUSIVE, never GOOD; missing metrics are named in the report and log.
 - Every limit has an evidence grade; grade V is capped at WARN and grade I never changes a verdict.
 - Controls are judged only against user-given expectations; phiX is never a conversion control.
+- Unjudged controls far (>= 20 points) from the other samples' median are named as an informational finding, never a verdict.
 - Replicate verdicts never name the bad replicate from two samples.
 - `run_metadata.json`, `qc/logs/mqc.log` and the deliverables exist; no unexplained WARNING/ERROR in the log.
 - `python -m pytest tests scripts/test_mqc.py -q` passes in the skill environment.
@@ -194,6 +200,10 @@ Illumina DRAGEN, Ziller et al. 2015; Bismark, MethylDackel, Biscuit, Picard, Qua
 - **No control expectations**: controls are shown, not judged; ask which controls the kit used.
 - **Lambda methylated and pUC19 unmethylated**: dataset finding; confirm the control design, do not swap labels.
 - **CpG table unreadable**: inventory shows DERIVED_FAILED; verdicts use the remaining evidence.
+- **CHG / CHH bedGraph unreadable** (corrupt gzip, no rows): `context_conversion` is DERIVED_FAILED for that sample and
+  a finding names the file; rerun with `--contextConversion off` to skip it.
+- **`delivered non-CpG ... differs from CHG+CHH bedGraphs`**: the two sources disagree by more than 0.5 points; check which
+  contigs the delivery's value excludes before trusting either.
 - **`Need Python 3.10-3.12 on PATH`** (ensure_env.sh): install one or set `METHYLATION_QC_EVALUATION_PYTHON=/path/to/python3.x`.
 - **pip install fails during setup** (no network or proxy): build `environment.yml` with micromamba/conda into the cache path
   instead, or run on a host with package access.

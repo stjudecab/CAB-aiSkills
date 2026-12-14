@@ -54,8 +54,11 @@ bash $SKILL/scripts/run_with_skill_env.sh $SKILL/scripts/mqc.py evaluate --manif
   --outDir "$RUN/qc" --genome hg38 --controlProfile neb_emseq
 # CAB TwistBFX-style delivery (auto-detected)
 bash $SKILL/scripts/run_with_skill_env.sh $SKILL/scripts/mqc.py evaluate --deliveryDir delivery/ --sampleSheet "$RUN/sampleSheet.tsv" \
-  --rules $SKILL/assets/rules.json --outDir "$RUN/qc"
+  --rules $SKILL/assets/rules.json --outDir "$RUN/qc" --threads 4
 ```
+
+CHG / CHH methylation (non-CpG conversion) is derived from delivered CHG and CHH bedGraphs when no report gives it
+(`--contextConversion auto`, the default; `--threads` reads several at once, results are cached in `qc/derived/`).
 
 Open `$RUN/qc/QC_report.html`. The run log is `$RUN/qc/logs/mqc.log`; wrap runs in `scripts/record_run.py` for the full
 audit trail and `run_metadata.json` ([references/runtime-reproducibility.md](references/runtime-reproducibility.md)).

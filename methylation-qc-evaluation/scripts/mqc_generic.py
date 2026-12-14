@@ -761,6 +761,83 @@ def read_cpg_table(path: Path, fmt: str = "bedgraph", chroms: set[str] | None = 
     return df.reset_index(drop=True)
 
 
+# Contigs left out of the genome-wide CHG/CHH sums: mitochondria and spike-in / technical controls (their non-CpG
+# methylation is not a property of the sample's nuclear DNA, and a methylated control would inflate the value).
+# No accession patterns (NC_...): RefSeq-named genomes use them for every nuclear chromosome.
+CONTEXT_EXCLUDE_RE = re.compile(r"^(chrM|MT|M|chrMT)$|spike|technical|lambda|puc19|phix", re.IGNORECASE)
+
+
+def open_text_stream(path: Path):
+    """Open a plain or gzipped text file for streaming; gzip goes through ``pigz -dc`` when it is on PATH (2-3x faster).
+
+    Args:
+        path (Path): File path.
+
+    Returns:
+        tuple: (binary file object, subprocess.Popen or None). Close the file and wait on the process when done.
+    """
+    import shutil
+    import subprocess
+    if str(path).endswith(".gz"):
+        pigz = shutil.which("pigz")
+        if pigz:
+            proc = subprocess.Popen([pigz, "-dc", str(path)], stdout=subprocess.PIPE)
+            return proc.stdout, proc
+        return gzip.open(path, "rb"), None
+    return open(path, "rb"), None
+
+
+def context_counts(path: Path, chroms: set[str] | None = None, inverted: bool = False, chunk_rows: int = 5_000_000) -> dict:
+    """Sum methylated and unmethylated calls of a MethylDackel CHG or CHH bedGraph over nuclear contigs.
+
+    The file is streamed in chunks (a WGS CHH bedGraph has billions of rows), so memory stays at a few hundred MB.
+    Columns are chrom, start, end, percent, nM, nU (MethylDackel ``extract --CHG/--CHH`` output); a ``track`` line is skipped.
+    Contigs matching ``CONTEXT_EXCLUDE_RE`` (chrM, spike-in and technical controls) are counted separately and not summed.
+
+    Args:
+        path (Path): bedGraph path (plain or gzipped).
+        chroms (set[str] | None): Keep only these chromosomes (quick look); None = all nuclear contigs.
+        inverted (bool): Swap methylated and unmethylated counts (percent-unmodified deliveries).
+        chunk_rows (int): Rows per chunk.
+
+    Returns:
+        dict: meth, unmeth (int, calls on kept contigs), excluded_calls (int), rows (int), pct (float, 100*meth/(meth+unmeth),
+        NaN without calls).
+
+    Raises:
+        QCInputError: When the file has no parsable rows or the decompressor fails.
+    """
+    with (gzip.open(path, "rt") if str(path).endswith(".gz") else open(path, "rt")) as fh:
+        first = fh.readline().split("\t")
+    skip = 1 if first and first[0].startswith(("track", "browser", "#")) else 0
+    fh, proc = open_text_stream(path)
+    meth = unmeth = excluded = rows = 0
+    try:
+        reader = pd.read_csv(fh, sep="\t", header=None, skiprows=skip, usecols=[0, 4, 5], names=["chrom", "nM", "nU"],
+                             dtype={"chrom": "str", "nM": "float64", "nU": "float64"}, chunksize=chunk_rows, engine="c")
+        for ch in reader:
+            ch = ch.dropna(subset=["nM", "nU"])
+            rows += len(ch)
+            drop = ch["chrom"].str.contains(CONTEXT_EXCLUDE_RE)
+            if chroms:
+                drop |= ~ch["chrom"].isin(chroms)
+            excluded += int((ch.loc[drop, "nM"] + ch.loc[drop, "nU"]).sum())
+            keep = ch[~drop]
+            meth += int(keep["nM"].sum())
+            unmeth += int(keep["nU"].sum())
+    finally:
+        fh.close()
+        if proc is not None and proc.wait() != 0:
+            raise QCInputError(f"pigz failed on {path} (exit {proc.returncode}); check that the file is a complete gzip stream")
+    if rows == 0:
+        raise QCInputError(f"no rows parsed from {path}; expected a MethylDackel bedGraph (chrom, start, end, pct, nM, nU)")
+    if inverted:
+        meth, unmeth = unmeth, meth
+    total = meth + unmeth
+    return {"meth": meth, "unmeth": unmeth, "excluded_calls": excluded, "rows": rows,
+            "pct": 100.0 * meth / total if total else math.nan}
+
+
 def cpg_strand_mode(path: Path, fmt: str) -> str:
     """'both' when C and G of a CpG are separate rows, 'merged' when one row spans the dinucleotide.
 
