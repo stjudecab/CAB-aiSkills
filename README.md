@@ -14,6 +14,16 @@ Portable **agent skills** (filesystem-discoverable folders with `SKILL.md` and t
 
 ---
 
+## What the collection covers
+
+<p align="center">
+  <img src="assets/CAB-aiSkills_skill-map.svg" alt="CAB-aiSkills skill map: 24 skills in six areas: QC and benchmarking; peaks and genomic regions; data, references and tracks; pathways and enrichment; figures and visualization; reporting and AI tooling" width="100%" />
+</p>
+
+Regenerate the map after adding a skill: edit `CATEGORIES` in [docs/skill-map/make_skill_map.py](docs/skill-map/make_skill_map.py) and run `python3 docs/skill-map/make_skill_map.py` (it fails if a skill folder is missing from the map).
+
+---
+
 ## Skills
 
 ### [pathway-enrichment-enrichr](pathway-enrichment-enrichr/README.md)
