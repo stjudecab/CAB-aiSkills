@@ -1,0 +1,43 @@
+BamQC report
+-----------------------------------
+
+>>>>>>> Input
+
+     bam file = sampleA_rep1.deduplicated.sorted.bam
+     outfile = genome_results.txt
+
+
+>>>>>>> Reference
+
+     number of bases = 3,099,734,149 bp
+     number of contigs = 25
+
+
+>>>>>>> Globals
+
+     number of windows = 400
+
+     number of reads = 59,040,000
+     number of mapped reads = 59,040,000 (100.00%)
+     number of mapped paired reads (first in pair) = 29,520,000
+     number of mapped paired reads (second in pair) = 29,520,000
+     number of mapped paired reads (both in pair) = 59,040,000
+     number of mapped paired reads (singletons) = 0
+
+     number of mapped bases = 8,856,000,000 bp
+     number of sequenced bases = 8,800,000,000 bp
+     number of aligned bases = 0 bp
+     number of duplicated reads (flagged) = 0
+
+
+>>>>>>> Insert size
+
+     mean insert size = 285.4
+     std insert size = 90.2
+     median insert size = 270
+
+
+>>>>>>> Coverage
+
+     mean coverageData = 28.6X
+     std coverageData = 12.1X

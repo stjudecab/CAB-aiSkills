@@ -1,0 +1,73 @@
+{
+  "attribution": {
+    "framework": "Cai T, Kleist A, Patel J, Malinverni D, Taylor AK, Sharan M, Umeton R, Babu MM. AI for Biologists: The Knowledge Boundaries of Foundation Models in the Age of Agentic Systems. arXiv:2611.17015 (2026). https://arxiv.org/abs/2611.17015",
+    "skillPackage": "Wojciech Rosikiewicz (packaging and scripts only; does not claim the framework)"
+  },
+  "commandExecutionExpected": true,
+  "dependencies": [
+    {
+      "bundlePath": "scripts/render_comparison_html.py",
+      "environmentPackage": null,
+      "evidenceIds": [],
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "render-comparison-html",
+      "notes": "Authored for this skill (stdlib only); renders briefing JSON to HTML.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/render_consultation_html.py",
+      "environmentPackage": null,
+      "evidenceIds": [],
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "render-consultation-html",
+      "notes": "Authored for this skill (stdlib only); imports styling from render_comparison_html.py; renders consultation JSON to HTML.",
+      "required": true,
+      "versionConstraint": null
+    }
+  ],
+  "generatedBy": "skill-forge",
+  "generatedByVersion": "0.2.0",
+  "name": "bio-model-comparison",
+  "packaging": "std",
+  "requiredRunArtifacts": [
+    "agent_request.txt",
+    "agent_workflow.md",
+    "commands.sh",
+    "logs/commands.log",
+    "logs/commands.jsonl",
+    "logs/parameters.jsonl",
+    "run_manifest.json",
+    "run_manifest.md",
+    "run_summary.json",
+    "run_summary.md",
+    "run_metadata.json"
+  ],
+  "runtimeEnvironment": {
+    "channels": [
+      "conda-forge"
+    ],
+    "codebaseEnvironmentFile": null,
+    "condaDependencies": [
+      "python=3.11"
+    ],
+    "containerImage": null,
+    "externalArtifacts": [],
+    "lockStrategy": "direct-pins",
+    "manager": "conda",
+    "notes": [
+      "Standard-library Python only; the environment pins the interpreter. Any python3 >= 3.8 also works."
+    ],
+    "pipDependencies": [],
+    "python": ">=3.11,<3.13",
+    "systemDependencies": [],
+    "verified": false
+  },
+  "runtimeRecordSchemaVersion": "1.0",
+  "schemaVersion": "1.0",
+  "version": "0.3.0"
+}

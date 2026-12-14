@@ -1,0 +1,21 @@
+species_dir	source	build	archive_size	aws_mirror	notes
+Homo_sapiens	UCSC	hg38	14.9 GiB	yes	Human GRCh38, UCSC naming (chr1...)
+Homo_sapiens	UCSC	hg19	42.3 GiB	yes	Human GRCh37, UCSC naming; large bundle
+Homo_sapiens	NCBI	GRCh38	14.8 GiB	yes	Human GRCh38, NCBI naming
+Homo_sapiens	Ensembl	GRCh37	18.6 GiB	yes	Human GRCh37, Ensembl naming (1, 2, ...)
+Mus_musculus	UCSC	mm10	16.5 GiB	yes	Mouse GRCm38, UCSC naming
+Mus_musculus	UCSC	mm9	14.2 GiB	yes	Mouse NCBI37 (legacy), UCSC naming
+Mus_musculus	NCBI	GRCm38	27.5 GiB	yes	Mouse GRCm38, NCBI naming
+Mus_musculus	Ensembl	GRCm38	15.7 GiB	yes	Mouse GRCm38, Ensembl naming
+Rattus_norvegicus	UCSC	rn6	13.6 GiB	yes	Rat
+Rattus_norvegicus	UCSC	rn5	13.5 GiB	yes	Rat (legacy)
+Danio_rerio	UCSC	danRer10	6.5 GiB	yes	Zebrafish
+Drosophila_melanogaster	UCSC	dm6	727.9 MiB	yes	Fruit fly
+Saccharomyces_cerevisiae	UCSC	sacCer3	67.9 MiB	yes	Budding yeast; smallest bundle (useful for a real download test)
+Caenorhabditis_elegans	UCSC	ce10	556.7 MiB	yes	Worm
+Bos_taurus	UCSC	bosTau8	13.1 GiB	yes	Cow
+Gallus_gallus	UCSC	galGal5	5.2 GiB	no	Chicken; not on the AWS mirror (Illumina tarball only)
+Sus_scrofa	UCSC	susScr3	12.2 GiB	yes	Pig
+Canis_familiaris	UCSC	canFam3	11.8 GiB	yes	Dog
+Pan_troglodytes	UCSC	panTro4	14.4 GiB	yes	Chimpanzee
+Arabidopsis_thaliana	Ensembl	TAIR10	678.5 MiB	yes	Arabidopsis

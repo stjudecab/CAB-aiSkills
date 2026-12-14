@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0",
+  "description": "Target knowledge for peak-qc-evaluation: histone-mark peak class, expected chromatin geography, control tokens. Classification is a hint that must be confirmed in the sample sheet; it is never applied silently.",
+  "histoneMarks": {
+    "H3K4me3": {"class": "histone_narrow", "expected": ["promoter_active", "bivalent"], "depleted": ["quiescent", "heterochromatin", "polycomb"], "note": "Sharp peaks at active (and bivalent) promoters."},
+    "H3K4me2": {"class": "histone_narrow", "expected": ["promoter_active", "enhancer"], "depleted": ["quiescent", "heterochromatin"], "note": "Promoters and enhancers."},
+    "H3K27ac": {"class": "histone_narrow", "expected": ["promoter_active", "enhancer"], "depleted": ["polycomb", "heterochromatin", "quiescent"], "note": "Active promoters and enhancers."},
+    "H3K9ac": {"class": "histone_narrow", "expected": ["promoter_active", "enhancer"], "depleted": ["polycomb", "heterochromatin", "quiescent"], "note": "Active promoters."},
+    "H3K14ac": {"class": "histone_narrow", "expected": ["promoter_active", "enhancer"], "depleted": ["heterochromatin", "quiescent"], "note": "Active regulatory regions."},
+    "H2A.Z": {"class": "histone_narrow", "expected": ["promoter_active", "enhancer", "bivalent"], "depleted": ["heterochromatin", "quiescent"], "note": "Promoter-proximal nucleosomes."},
+    "H3K4me1": {"class": "histone_mixed", "expected": ["enhancer", "promoter_active", "transcribed"], "depleted": ["heterochromatin", "quiescent"], "note": "Sharp at enhancers, spreading over transcribed gene bodies; ENCODE counts it as broad for depth, so the broad depth standard is used."},
+    "H3K79me2": {"class": "histone_broad", "expected": ["transcribed", "promoter_active"], "depleted": ["heterochromatin", "polycomb", "quiescent"], "note": "Transcribed gene bodies."},
+    "H3K36me3": {"class": "histone_broad", "expected": ["transcribed"], "depleted": ["polycomb", "heterochromatin", "quiescent"], "note": "Transcribed gene bodies."},
+    "H3K36me2": {"class": "histone_broad", "expected": ["transcribed"], "depleted": ["heterochromatin"], "note": "Genic."},
+    "H3K27me3": {"class": "histone_broad", "expected": ["polycomb", "bivalent"], "depleted": ["transcribed", "promoter_active"], "note": "Polycomb-repressed domains and bivalent promoters."},
+    "H3K27me2": {"class": "histone_broad", "expected": ["polycomb", "quiescent"], "depleted": ["promoter_active", "transcribed"], "note": "Broad repressed domains."},
+    "H3K27me1": {"class": "histone_broad", "expected": ["transcribed"], "depleted": ["heterochromatin"], "note": "Gene bodies."},
+    "H3K9me3": {"class": "histone_broad", "expected": ["heterochromatin", "znf_repeats", "quiescent"], "depleted": ["promoter_active", "enhancer", "transcribed"], "note": "Constitutive heterochromatin and repeats; ENCODE counts total mapped reads (45M) because repeat reads map non-uniquely."},
+    "H3K9me2": {"class": "histone_broad", "expected": ["heterochromatin", "quiescent"], "depleted": ["promoter_active", "enhancer"], "note": "Lamina-associated domains."},
+    "H3K9me1": {"class": "histone_broad", "expected": [], "depleted": [], "note": "No bundled expectation."},
+    "H4K20me1": {"class": "histone_broad", "expected": [], "depleted": [], "note": "No bundled expectation."},
+    "H4K20me3": {"class": "histone_broad", "expected": ["heterochromatin", "znf_repeats"], "depleted": ["promoter_active", "enhancer"], "note": "Heterochromatin and repeats."},
+    "H2BK5me1": {"class": "histone_broad", "expected": [], "depleted": [], "note": "No bundled expectation."},
+    "H2Bub": {"class": "histone_broad", "expected": ["transcribed"], "depleted": ["heterochromatin"], "note": "Transcribed genes."}
+  },
+  "broadNonHistoneHints": ["EZH2", "SUZ12", "EED", "HP1", "CBX1", "CBX3", "CBX5", "HP1alpha", "HP1beta", "HP1gamma", "SMARCA4", "BRG1", "ARID1A", "CHD4", "EP300", "P300", "CBP", "KDM"],
+  "controlTokens": ["input", "igg", "wce", "control", "ctrl", "mock", "noab", "no_antibody", "isotype"],
+  "atacTokens": ["atac", "atacseq"],
+  "stateGroups": {
+    "promoter_active": ["TssA", "TssAFlnk"],
+    "transcribed": ["TxFlnk", "Tx", "TxWk"],
+    "enhancer": ["EnhG", "Enh", "EnhA1", "EnhA2", "EnhWk"],
+    "znf_repeats": ["ZNF/Rpts"],
+    "heterochromatin": ["Het"],
+    "bivalent": ["TssBiv", "BivFlnk", "EnhBiv"],
+    "polycomb": ["ReprPC", "ReprPCWk"],
+    "quiescent": ["Quies"]
+  },
+  "stateSchemes": {
+    "roadmap15": {
+      "description": "Roadmap Epigenomics 15-state core-marks ChromHMM model (emission order).",
+      "numberToName": {"1": "TssA", "2": "TssAFlnk", "3": "TxFlnk", "4": "Tx", "5": "TxWk", "6": "EnhG", "7": "Enh", "8": "ZNF/Rpts", "9": "Het", "10": "TssBiv", "11": "BivFlnk", "12": "EnhBiv", "13": "ReprPC", "14": "ReprPCWk", "15": "Quies"}
+    }
+  }
+}

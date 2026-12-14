@@ -1,0 +1,30 @@
+sampleA_rep1_R1_val_1_bismark_bt2_pe.deduplicated.bam
+
+Parameters used to extract methylation information:
+Bismark Extractor Version: v0.24.2
+Bismark result file: paired-end (SAM format)
+Ignoring first 2 bp of Read 2
+
+Processed 29520000 lines in total
+Total number of methylation call strings processed: 59040000
+
+Final Cytosine Methylation Report
+=================================
+Total number of C's analysed:	900000000
+
+Total methylated C's in CpG context:	31500000
+Total methylated C's in CHG context:	800000
+Total methylated C's in CHH context:	1700000
+
+Total C to T conversions in CpG context:	8500000
+Total C to T conversions in CHG context:	180000000
+Total C to T conversions in CHH context:	677500000
+
+Total unmethylated C's in CpG context:	8500000
+Total unmethylated C's in CHG context:	180000000
+Total unmethylated C's in CHH context:	677500000
+
+C methylated in CpG context:	78.8%
+C methylated in CHG context:	0.4%
+C methylated in CHH context:	0.3%
+

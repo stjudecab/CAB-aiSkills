@@ -1,0 +1,13 @@
+Sample	FastQC_mqc-generalstats-fastqc-total_sequences	Samtools_mqc-generalstats-samtools-flagstat_total	Samtools_mqc-generalstats-samtools-mapped_passed	Picard_mqc-generalstats-picard-PERCENT_DUPLICATION	phantompeakqualtools_mqc-generalstats-phantompeakqualtools-Estimated_Fragment_Length_bp	phantompeakqualtools_mqc-generalstats-phantompeakqualtools-NSC	phantompeakqualtools_mqc-generalstats-phantompeakqualtools-RSC	FRiP_mqc-generalstats-frip-frip_score
+WT_CTCF_REP1_T1_R1	15500000							
+WT_CTCF_REP1_T1_R2	15500000							
+WT_CTCF_REP1		31000000	30100000	0.081	210	1.21	1.35	0.061
+WT_CTCF_REP2_T1_R1	14250000							
+WT_CTCF_REP2_T1_R2	14250000							
+WT_CTCF_REP2		28500000	27700000	0.094	205	1.18	1.22	0.055
+WT_CTCF_REP3_T1_R1	16600000							
+WT_CTCF_REP3_T1_R2	16600000							
+WT_CTCF_REP3		33200000	32000000	0.077	215	1.25	1.41	0.064
+WT_INPUT_REP1_T1_R1	17500000							
+WT_INPUT_REP1_T1_R2	17500000							
+WT_INPUT_REP1		35000000	34100000	0.052	180	1.02	0.45	0.004

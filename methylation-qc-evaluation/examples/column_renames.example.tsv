@@ -1,0 +1,4 @@
+original	canonical	scale	offset	file
+Bisulfite conversion (%)	methylation_percentage_nonCpG	-1	100	lab_summary.tsv
+Dup (%)	duplication_rate	0.01		lab_summary.tsv
+notes	ignore			

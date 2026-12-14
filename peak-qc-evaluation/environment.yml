@@ -1,0 +1,22 @@
+# Runtime environment of the peak-qc-evaluation skill.
+# Created once and reused by scripts/ensure_env.sh under
+#   ~/.cache/cursor-skills/peak-qc-evaluation/conda-env/
+# (rebuilt automatically when this file changes; force with: bash scripts/ensure_env.sh --force-rebuild).
+# Keep these pins in sync with SKILL.md `compatibility`, README.md and skill-package.json
+# (record_run.py cross-checks the resolved versions of the pinned packages).
+name: "peak-qc-evaluation"
+channels:
+  - "conda-forge"
+  - "bioconda"
+dependencies:
+  # Tested on 3.10 and 3.12; capped below 3.13 because the pinned numpy/scipy/matplotlib builds were not tested there.
+  - "python>=3.10,<3.13"
+  # Pinned: the replicate statistics (ranks, SVD) and figures were validated with these versions.
+  - "numpy=2.2.6"
+  - "pandas=2.3.3"
+  - "scipy=1.15.2"
+  - "matplotlib-base=3.8.4"
+  - "pybigwig=0.3.25"
+  - "adjusttext=1.3.0"
+  # Only for running the bundled tests (python -m pytest tests -q); unittest works without it.
+  - "pytest"

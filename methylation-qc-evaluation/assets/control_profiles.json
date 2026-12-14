@@ -1,0 +1,40 @@
+{
+ "description": "Named control-expectation profiles, used only when the user selects one with --controlProfile (the skill never guesses). pattern is a regex on the control contig name; expected is methylated|unmethylated|informational|pct:<n>; tier kit is a purpose-made conversion/protection control, generic is any other unmethylated reference.",
+ "profiles": {
+  "neb_emseq": {
+   "note": "NEB EM-seq controls: CpG-methylated pUC19 and unmethylated lambda (NEB FAQ).",
+   "controls": [
+    {
+     "pattern": "lambda",
+     "expected": "unmethylated",
+     "tier": "kit"
+    },
+    {
+     "pattern": "pUC19",
+     "expected": "methylated",
+     "tier": "kit"
+    }
+   ]
+  },
+  "bacterial_unmethylated": {
+   "note": "E. coli genomic DNA carries no CpG methylation (generic tier, WARN-capped). phiX174 is deliberately NOT included: it is added at sequencing, never bisulfite/enzyme-treated, so it appears unconverted. Technical references of unknown role are not judged.",
+   "controls": [
+    {
+     "pattern": "ecoli|e\\.?coli",
+     "expected": "unmethylated",
+     "tier": "generic"
+    }
+   ]
+  },
+  "zymo_graded": {
+   "note": "Zymo D5500-style graded amplicons: expected percent is parsed from the contig name (ampN.<pct>prcM).",
+   "controls": [
+    {
+     "pattern": "zymo",
+     "expected": "informational",
+     "tier": "kit"
+    }
+   ]
+  }
+ }
+}

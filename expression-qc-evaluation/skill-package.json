@@ -1,0 +1,311 @@
+{
+  "commandExecutionExpected": true,
+  "dependencies": [
+    {
+      "bundlePath": "scripts/expr_qc.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-driver",
+      "notes": "Command-line driver; layout detection, metrics, rules, figures, report and audit trail.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/expr_qc_common.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-common",
+      "notes": "Constants, palette, verdict vocabulary, rule-table loader.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/expr_qc_inputs.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-inputs",
+      "notes": "Sample sheet (manifest) validation, CAB Automapper report and RSeQC readers.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/expr_qc_layouts.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-layouts",
+      "notes": "Universal input layer: CAB / nf-core / manifest layouts, metric synonyms, matrices, per-sample quant files.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/metric_synonyms.json",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "metric-synonyms",
+      "notes": "Column-synonym table mapping pipeline metric names to canonical metrics.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/expr_qc_metrics.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-metrics",
+      "notes": "Library, expression, replicate, PCA, RLE and knockdown metrics.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/expr_qc_assess.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-assess",
+      "notes": "Rule engine, evidence-grade caps, verdict policy, group verdicts, dataset findings.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/expr_qc_plots.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-plots",
+      "notes": "Static figures with Okabe-Ito colours and non-overlapping labels.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/expr_qc_interactive.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-interactive",
+      "notes": "JSON-safe conversion and clustering-order helpers.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/expr_qc_dashboard.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-dashboard",
+      "notes": "Dashboard data and expression pages (with assets/dashboard_expr.js).",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/qc_dashboard_core.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "qc-dashboard-core",
+      "notes": "Shared dashboard renderer (with assets/dashboard_core.js, dashboard_core.css, core_manifest.json); identical across the CAB-aiSkills *-qc-evaluation skills.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/logo.svg",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "report-logo",
+      "notes": "Skill logo inlined in the report sidebar.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/expr_qc_report.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-report",
+      "notes": "Markdown report, tables and summary.json.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/rules.json",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "rules-table",
+      "notes": "Rule table with per-line evidence grades, limits, sources and references.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/record_run.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "run-recorder",
+      "notes": "Optional full-provenance run recorder (init/exec/finalize/validate).",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/ensure_env.sh",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "skill-env",
+      "notes": "Persistent venv under ~/.cache/cursor-skills/expression-qc-evaluation/ (with skill_env.py, run_with_skill_env.sh).",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/test_expr_qc.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "expr-qc-tests",
+      "notes": "Unit and end-to-end tests (with tests/test_universal_inputs.py) on synthetic fixtures.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "numpy",
+      "install": "pip install numpy==2.2.6",
+      "kind": "public_tool",
+      "licenseStatus": "approved",
+      "name": "numpy",
+      "notes": "Array maths.",
+      "required": true,
+      "versionConstraint": "==2.2.6"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "pandas",
+      "install": "pip install pandas==2.3.3",
+      "kind": "public_tool",
+      "licenseStatus": "approved",
+      "name": "pandas",
+      "notes": "Tables.",
+      "required": true,
+      "versionConstraint": "==2.3.3"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "scipy",
+      "install": "pip install scipy==1.15.2",
+      "kind": "public_tool",
+      "licenseStatus": "approved",
+      "name": "scipy",
+      "notes": "Hierarchical clustering order for the heatmaps.",
+      "required": true,
+      "versionConstraint": "==1.15.2"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "matplotlib",
+      "install": "pip install matplotlib==3.8.4",
+      "kind": "public_tool",
+      "licenseStatus": "approved",
+      "name": "matplotlib",
+      "notes": "Static figures (Agg backend).",
+      "required": true,
+      "versionConstraint": "==3.8.4"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "adjustText",
+      "install": "pip install adjustText==1.3.0",
+      "kind": "public_tool",
+      "licenseStatus": "approved",
+      "name": "adjusttext",
+      "notes": "Non-overlapping point labels in the static figures.",
+      "required": true,
+      "versionConstraint": "==1.3.0"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": null,
+      "install": "conda install -c bioconda rseqc",
+      "kind": "public_tool",
+      "licenseStatus": "approved",
+      "name": "rseqc",
+      "notes": "Optional, run by the user outside this skill (infer_experiment.py, tin.py); outputs are read with --rseqcDir.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": null,
+      "install": null,
+      "kind": "reference_data",
+      "licenseStatus": "approved",
+      "name": "target-list",
+      "notes": "User-supplied TSV (target, gene_symbol); never guessed.",
+      "required": false,
+      "versionConstraint": null
+    }
+  ],
+  "generatedBy": "skill-forge",
+  "generatedByVersion": "0.2.0",
+  "name": "expression-qc-evaluation",
+  "packaging": "std",
+  "requiredRunArtifacts": [
+    "agent_request.txt",
+    "agent_workflow.md",
+    "commands.sh",
+    "logs/commands.log",
+    "logs/commands.jsonl",
+    "logs/parameters.jsonl",
+    "run_manifest.json",
+    "run_manifest.md",
+    "run_summary.json",
+    "run_summary.md"
+  ],
+  "runtimeEnvironment": {
+    "channels": [],
+    "codebaseEnvironmentFile": null,
+    "condaDependencies": [],
+    "containerImage": null,
+    "externalArtifacts": [],
+    "lockStrategy": "direct-pins",
+    "manager": "venv",
+    "notes": [
+      "requirements.txt pins numpy 2.2.6, pandas 2.3.3, scipy 1.15.2, matplotlib 3.8.4 and adjustText 1.3.0; scripts/ensure_env.sh builds the venv under ~/.cache/cursor-skills/expression-qc-evaluation/venv/ with Python 3.10-3.12.",
+      "Snapshot the resolved environment with 'pip freeze' (format pip-freeze) when using record_run.py."
+    ],
+    "pipDependencies": [
+      "numpy==2.2.6",
+      "pandas==2.3.3",
+      "scipy==1.15.2",
+      "matplotlib==3.8.4",
+      "adjustText==1.3.0"
+    ],
+    "python": ">=3.10,<3.13",
+    "systemDependencies": [],
+    "verified": true
+  },
+  "runtimeRecordSchemaVersion": "1.0",
+  "schemaVersion": "1.0",
+  "version": "0.4.0"
+}

@@ -1,0 +1,4 @@
+sample	target	condition	replicate_group	is_control	control_sample	include
+1000041_DMSO_BRD4_1_IP.hg38	BRD4	DMSO	BRD4|DMSO	no	1000040_DMSO_Input.hg38	yes
+1000042_DMSO_BRD4_2_IP.hg38	BRD4	DMSO	BRD4|DMSO	no	1000040_DMSO_Input.hg38	yes
+1000040_DMSO_Input.hg38	Input	DMSO	Input|DMSO	yes		yes

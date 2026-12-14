@@ -1,0 +1,5 @@
+ID	GROUP	PROTOCOL	SCOPE	NAME	INCLUDED	PAIRED
+sampleA_rep1	sampleA	emseq	wgs	A_rep1	yes	yes
+sampleA_rep2	sampleA	emseq	wgs	A_rep2	yes	yes
+sampleB_rep1	sampleB	bs	wgs	B_rep1	yes	yes
+sampleB_rep2	sampleB	bs	wgs	B_rep2	yes	yes

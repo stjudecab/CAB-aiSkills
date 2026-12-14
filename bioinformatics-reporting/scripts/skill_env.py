@@ -72,10 +72,12 @@ def bootstrap() -> None:
 
     pythonPath = runEnsureEnv("--print-python")
     prefix = runEnsureEnv("--print-prefix")
-    current = Path(sys.executable).resolve()
-    target = Path(pythonPath).resolve()
+    # Compare environments, not interpreter files: a venv's bin/python is a
+    # symlink to the host interpreter, so resolved paths would match the host
+    # Python. Exec the unresolved venv path so the venv is activated.
+    target = Path(pythonPath)
 
-    if current == target:
+    if Path(sys.prefix).resolve() == Path(prefix).resolve():
         os.environ[ENV_ACTIVE_VAR] = "1"
         prependEnvBinToPath(prefix)
         return

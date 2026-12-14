@@ -1,0 +1,18 @@
+# methylation-benchmark persistent environment.
+# Created/reused by scripts/ensure_env.sh under ~/.cache/cursor-skills/methylation-benchmark/conda-env/
+# (rebuild: bash scripts/ensure_env.sh --force-rebuild). Pins are the versions the bundled tests were
+# validated with; python<3.13 because the pinned numpy/scipy/matplotlib builds were validated on 3.10-3.12.
+name: "methylation-benchmark"
+channels:
+  - "conda-forge"
+  - "bioconda"
+dependencies:
+  - "python>=3.10,<3.13"
+  - "numpy==2.2.6"
+  - "pandas==2.3.3"
+  - "scipy==1.15.2"
+  - "polars==1.37.1"
+  - "pysam==0.23.3"
+  - "matplotlib-base==3.8.4"
+  - "tabulate==0.9.0"
+  - "pytest==9.0.2"

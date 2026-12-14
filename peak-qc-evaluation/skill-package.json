@@ -1,0 +1,341 @@
+{
+  "commandExecutionExpected": true,
+  "dependencies": [
+    {
+      "bundlePath": "scripts/pqc_common.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-common",
+      "notes": "Shared schema, synonyms and inference helpers. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_inputs.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-inputs",
+      "notes": "Layout detection and ingest: CAB standard report and CAB PeakQC (auto-detected), manifest, metrics-table (incl. MultiQC) and discovery routes for other pipelines; --scanDir drafts a manifest. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_assess.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-assess",
+      "notes": "Rule engine, verdict policy, peer and dataset findings. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_peaks.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-peaks",
+      "notes": "Peak-set arithmetic. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_replicates.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-replicates",
+      "notes": "Binned bigWig correlation, PCA, outliers, peak concordance. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_context.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-context",
+      "notes": "Chromatin-state context of peaks. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_plots.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-plots",
+      "notes": "Figures. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_report.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-report",
+      "notes": "Markdown report, tables, supplemental static figures and summary.json. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_evaluate.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-evaluate",
+      "notes": "End-to-end driver with the metadata review gate. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_run.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-run",
+      "notes": "Recorded end-to-end run wrapper: init, ingest, evaluate, environment snapshot, finalize, validate. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/thresholds.json",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "thresholds-table",
+      "notes": "Rule table with evidence grades. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/targets.json",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "targets-table",
+      "notes": "Target and chromatin-state knowledge. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "tests/test_pqc.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "tests-pqc",
+      "notes": "Unit and integration tests (tests/test_pqc.py, tests/test_pqc_inputs_universal.py, synthetic fixtures in tests/fixtures/). Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "adjusttext",
+      "install": "conda install -c conda-forge adjusttext",
+      "kind": "public_tool",
+      "licenseStatus": "not_applicable",
+      "name": "adjusttext",
+      "notes": "label placement in PCA figures; pinned in environment.yml.",
+      "required": true,
+      "versionConstraint": "==1.3.0"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "numpy",
+      "install": "conda install -c conda-forge -c bioconda numpy",
+      "kind": "public_tool",
+      "licenseStatus": "not_applicable",
+      "name": "numpy",
+      "notes": "arrays, ranks, SVD; pinned in environment.yml.",
+      "required": true,
+      "versionConstraint": "==2.2.6"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "pandas",
+      "install": "conda install -c conda-forge -c bioconda pandas",
+      "kind": "public_tool",
+      "licenseStatus": "not_applicable",
+      "name": "pandas",
+      "notes": "tables; pinned in environment.yml.",
+      "required": true,
+      "versionConstraint": "==2.3.3"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "scipy",
+      "install": "conda install -c conda-forge -c bioconda scipy",
+      "kind": "public_tool",
+      "licenseStatus": "not_applicable",
+      "name": "scipy",
+      "notes": "rankdata; pinned in environment.yml.",
+      "required": true,
+      "versionConstraint": "==1.15.2"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "matplotlib-base",
+      "install": "conda install -c conda-forge -c bioconda matplotlib-base",
+      "kind": "public_tool",
+      "licenseStatus": "not_applicable",
+      "name": "matplotlib-base",
+      "notes": "figures (Agg backend; no Qt needed); pinned in environment.yml.",
+      "required": true,
+      "versionConstraint": "==3.8.4"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": "pybigwig",
+      "install": "conda install -c conda-forge -c bioconda pybigwig",
+      "kind": "public_tool",
+      "licenseStatus": "not_applicable",
+      "name": "pybigwig",
+      "notes": "bigWig access; pinned in environment.yml.",
+      "required": true,
+      "versionConstraint": "==0.3.25"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": null,
+      "install": null,
+      "kind": "existing_skill",
+      "licenseStatus": "not_applicable",
+      "name": "reproducible-peaks",
+      "notes": "Optional CAB-aiSkills skill used for ChIP-R reproducible peak sets (pass --chiprScript or set CHIPR_SKILL_SCRIPT); reported as NOT RUN when absent.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": null,
+      "install": null,
+      "kind": "reference_data",
+      "licenseStatus": "not_applicable",
+      "name": "chromatin-state-bed",
+      "notes": "Cell-type-matched ChromHMM state BED supplied by the user (for example a Roadmap 15-state hg38 dense file); never bundled and never guessed.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/pqc_dashboard.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "pqc-dashboard",
+      "notes": "Builds the dashboard data and the peak pages; module assets/dashboard_peak.js. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/qc_dashboard_core.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "qc-dashboard-core",
+      "notes": "Shared dashboard renderer (with assets/dashboard_core.js, dashboard_core.css, core_manifest.json), byte-identical in the CAB-aiSkills *-qc-evaluation skills; do not edit in one skill only.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/logo.svg",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "report-logo",
+      "notes": "CAB aiSkills logo of this skill, inlined in the report sidebar instead of the title text.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/skill_env.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "skill-env",
+      "notes": "Persistent environment bootstrap (scripts/ensure_env.sh, scripts/skill_env.py, scripts/run_with_skill_env.sh); cache ~/.cache/cursor-skills/peak-qc-evaluation/conda-env. Authored for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/record_run.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "run-recorder",
+      "notes": "Run recorder shared by the CAB-aiSkills dashboard skills: run_manifest, run_summary and run_metadata.json.",
+      "required": true,
+      "versionConstraint": null
+    }
+  ],
+  "generatedBy": "skill-forge",
+  "generatedByVersion": "0.2.0",
+  "name": "peak-qc-evaluation",
+  "packaging": "std",
+  "requiredRunArtifacts": [
+    "agent_request.txt",
+    "agent_workflow.md",
+    "commands.sh",
+    "logs/commands.log",
+    "logs/commands.jsonl",
+    "logs/parameters.jsonl",
+    "run_manifest.json",
+    "run_manifest.md",
+    "run_summary.json",
+    "run_summary.md",
+    "run_metadata.json"
+  ],
+  "runtimeEnvironment": {
+    "channels": [
+      "conda-forge",
+      "bioconda"
+    ],
+    "codebaseEnvironmentFile": null,
+    "condaDependencies": [
+      "python>=3.10,<3.13",
+      "numpy=2.2.6",
+      "pandas=2.3.3",
+      "scipy=1.15.2",
+      "matplotlib-base=3.8.4",
+      "pybigwig=0.3.25",
+      "adjusttext=1.3.0",
+      "pytest"
+    ],
+    "containerImage": null,
+    "externalArtifacts": [],
+    "lockStrategy": "direct-pins",
+    "manager": "conda",
+    "notes": [
+      "Persistent prefix created once by scripts/ensure_env.sh under ~/.cache/cursor-skills/peak-qc-evaluation/conda-env from environment.yml (micromamba, mamba or conda); rebuilt when environment.yml changes.",
+      "Package versions validated: Python 3.10 and 3.12, numpy 2.2.6, pandas 2.3.3, scipy 1.15.2, matplotlib-base 3.8.4, pybigwig 0.3.25, adjusttext 1.3.0.",
+      "Not tested: Python 3.13, macOS, a container image, and datasets above about 40 samples."
+    ],
+    "pipDependencies": [],
+    "python": ">=3.10,<3.13",
+    "systemDependencies": [],
+    "verified": true
+  },
+  "runtimeRecordSchemaVersion": "1.0",
+  "schemaVersion": "1.0",
+  "version": "0.6.0"
+}

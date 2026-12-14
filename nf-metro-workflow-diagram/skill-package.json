@@ -1,0 +1,198 @@
+{
+  "commandExecutionExpected": true,
+  "dependencies": [
+    {
+      "bundlePath": null,
+      "environmentPackage": "nf-metro",
+      "install": "pip install nf-metro==2.1.0",
+      "kind": "public_tool",
+      "licenseStatus": "not_applicable",
+      "name": "nf-metro",
+      "notes": "MIT licensed; requires Python >= 3.11; installed, not vendored.",
+      "required": true,
+      "versionConstraint": "==2.1.0"
+    },
+    {
+      "bundlePath": null,
+      "environmentPackage": null,
+      "install": "Nextflow 25.x with Java 17+ (https://www.nextflow.io/docs/latest/install.html)",
+      "kind": "public_tool",
+      "licenseStatus": "not_applicable",
+      "name": "nextflow",
+      "notes": "Only for the optional DAG preview; not part of the Python environment.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/nfm_build.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "nfm-build",
+      "notes": "Stdlib-only; written for this skill.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/nfm_render.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "nfm-render",
+      "notes": "Stdlib-only; written for this skill. Optional skill_env bootstrap when run from the skill folder.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/nfm_sweep.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "nfm-sweep",
+      "notes": "Stdlib-only; imports nfm_build and nfm_render from the same directory. Optional skill_env bootstrap when run from the skill folder.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/test_nfm_build.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "nfm-unit-tests",
+      "notes": "Stdlib unittest; the integration test skips when nf-metro is absent.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/example-diffpeak-spec.json",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "example-spec",
+      "notes": "Worked example spec (anonymised differential-peak pipeline: nine stages, five lines).",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/example-diffpeak-placement.json",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "example-placement",
+      "notes": "Sweep-selected placement for the example spec.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/example-diffpeak-map.mmd",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "example-map",
+      "notes": "Expected .mmd output for the example spec and placement.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/example-peakqc-spec.json",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "peakqc-example-spec",
+      "notes": "Second worked example (anonymised peak-calling QC pipeline): three parallel analyses in one rails section.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/example-peakqc-placement.json",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "peakqc-example-placement",
+      "notes": "Sweep-selected placement for the second example.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "assets/example-peakqc-map.mmd",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "peakqc-example-map",
+      "notes": "Expected .mmd output for the second example.",
+      "required": false,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/make_redraw_kit.py",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "nfm-kit",
+      "notes": "Stdlib-only; copies nfm_build, nfm_render and nfm_sweep from its own directory into the kit.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "scripts/ensure_env.sh",
+      "environmentPackage": null,
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "ensure-env",
+      "notes": "Creates/reuses the persistent venv; skill_env.py and run_with_skill_env.sh wrap it.",
+      "required": true,
+      "versionConstraint": null
+    }
+  ],
+  "generatedBy": "skill-forge",
+  "generatedByVersion": "0.2.0",
+  "name": "nf-metro-workflow-diagram",
+  "packaging": "std",
+  "requiredRunArtifacts": [
+    "agent_request.txt",
+    "agent_workflow.md",
+    "commands.sh",
+    "logs/commands.log",
+    "logs/commands.jsonl",
+    "logs/parameters.jsonl",
+    "run_metadata.json",
+    "run_manifest.json",
+    "run_manifest.md",
+    "run_summary.json",
+    "run_summary.md"
+  ],
+  "runtimeEnvironment": {
+    "channels": [],
+    "codebaseEnvironmentFile": null,
+    "condaDependencies": [],
+    "containerImage": null,
+    "externalArtifacts": [],
+    "lockStrategy": "direct-pins",
+    "manager": "venv",
+    "notes": [
+      "Persistent venv at ~/.cache/cursor-skills/nf-metro-workflow-diagram/venv/ created by scripts/ensure_env.sh (Python >= 3.11).",
+      "Verified on Linux x86_64 on 2026-12-14 with Python 3.11 and nf-metro 2.1.0; 22 unit tests passed."
+    ],
+    "pipDependencies": [
+      "nf-metro==2.1.0"
+    ],
+    "python": ">=3.11",
+    "systemDependencies": [],
+    "verified": true
+  },
+  "runtimeRecordSchemaVersion": "1.0",
+  "schemaVersion": "1.0",
+  "version": "0.4.0"
+}

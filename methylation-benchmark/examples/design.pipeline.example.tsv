@@ -1,0 +1,7 @@
+ARM	SAMPLE_KEY	SAMPLE_ID	GROUP	LABEL	ROLE	ADAPTER	DELIVERY_DIR	CPG_FILE
+pipelineA_TwistBFXstyle	LIB01	LIB01_tissueA_r1	TissueA	TissueA_r1	sample	twistbfx	<PIPELINE_A_DELIVERY_DIR>
+nfcore_methylseq	LIB01	LIB01_tissueA_r1	TissueA	TissueA_r1	sample	nfcore_methylseq	<NFCORE_OUTDIR>
+pipelineA_TwistBFXstyle	LIB02	LIB02_tissueA_r2	TissueA	TissueA_r2	sample	twistbfx	<PIPELINE_A_DELIVERY_DIR>
+nfcore_methylseq	LIB02	LIB02_tissueA_r2	TissueA	TissueA_r2	sample	nfcore_methylseq	<NFCORE_OUTDIR>
+pipelineA_TwistBFXstyle	CTRL1	CTRL1_controlMix	Control	ctrl	control_library	twistbfx	<PIPELINE_A_DELIVERY_DIR>
+nfcore_methylseq	CTRL1	CTRL1_controlMix	Control	ctrl	control_library	nfcore_methylseq	<NFCORE_OUTDIR>

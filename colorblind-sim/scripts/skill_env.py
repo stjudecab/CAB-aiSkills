@@ -8,10 +8,10 @@ The reusable environment lives outside the repo at:
     ~/.cache/cursor-skills/colorblind-sim/venv/
 
 Set COLORBLIND_SIM_SKIP_ENV_BOOTSTRAP=1 to bypass (e.g. pytest).
+Keep this module importable on old host interpreters (Python 3.6+): it runs
+before the re-exec into the skill venv.
 Rebuild with: scripts/ensure_env.sh --force-rebuild
 """
-
-from __future__ import annotations
 
 import os
 import subprocess
@@ -52,7 +52,7 @@ def runEnsureEnv(*args: str) -> str:
         check=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
+        universal_newlines=True,
     )
     return completed.stdout.strip()
 
@@ -84,10 +84,12 @@ def bootstrap() -> None:
 
     python_path = runEnsureEnv("--print-python")
     prefix = runEnsureEnv("--print-prefix")
-    current = Path(sys.executable).resolve()
-    target = Path(python_path).resolve()
+    # Compare environments, not interpreter files: a venv's bin/python is a
+    # symlink to the host interpreter, so resolving both paths would wrongly
+    # match the host Python and skip the re-exec.
+    target = Path(python_path)
 
-    if current == target:
+    if Path(sys.prefix).resolve() == Path(prefix).resolve():
         os.environ[ENV_ACTIVE_VAR] = "1"
         prependEnvBinToPath(prefix)
         return

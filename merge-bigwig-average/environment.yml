@@ -1,0 +1,16 @@
+# Environment for the merge-bigwig-average skill.
+# Created once and reused by scripts/ensure_env.sh under
+#   ~/.cache/cursor-skills/merge-bigwig-average/conda-env/
+# Rebuild: bash scripts/ensure_env.sh --force-rebuild
+name: merge-bigwig-average
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python>=3.9,<3.14   # wrapper is stdlib-only; validated with 3.13
+  - ucsc-bigwigmerge     # bigWigMerge: sums signal across input bigWigs
+  - ucsc-bedgraphtobigwig
+  - ucsc-bigwiginfo      # chromosome sizes for chromSizes=auto and output summary
+  - coreutils            # GNU sort with -S/-T (macOS sort lacks identical flags)
+  - gawk
+  - pytest               # bundled test suite runs inside the skill environment

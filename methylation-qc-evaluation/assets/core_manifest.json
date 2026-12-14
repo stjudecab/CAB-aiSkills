@@ -1,0 +1,9 @@
+{
+  "core_version": "1.0.1",
+  "files": {
+    "scripts/qc_dashboard_core.py": "10f8d785b26a4bce090c91935f1589c2f7aad89115a181c955a606f29a9d2f04",
+    "assets/dashboard_core.js": "1ee0caa20dc4f351ddb672075833e9ef721123c3e14eff3d1965e1bacbfffc97",
+    "assets/dashboard_core.css": "8403eb3e6d82129b3f679147a61b5ca002f1fea1fec3b526d7e67ae3b288c453"
+  },
+  "note": "Shared across the CAB-aiSkills *-qc-evaluation skills (and the stylesheet in methylation-benchmark). Edit all copies together and re-sync; do not edit these files in one skill only."
+}

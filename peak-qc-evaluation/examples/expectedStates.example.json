@@ -1,0 +1,4 @@
+{
+  "BRD4": {"expected": ["promoter_active", "enhancer"], "depleted": ["polycomb", "heterochromatin", "quiescent"]},
+  "INO80": {"expected": ["promoter_active", "transcribed", "enhancer"], "depleted": ["polycomb", "heterochromatin", "quiescent"]}
+}

@@ -1,0 +1,234 @@
+{
+  "_about": "Template for the Methods section of every report. Edit wording here, not in pqc_report.py. Examples are deliberately generic (not study data). Reading bands marked uncalibrated are descriptive cut-offs chosen for readability, not published standards. Citations are standard references; verify page and DOI details before publication.",
+  "bands": {
+    "signal_delta_concentrated": 0.05,
+    "signal_delta_similar": -0.05,
+    "_bands_note": "Gini(IP) minus Gini(control) at or above signal_delta_concentrated reads as more concentrated than control; at or below signal_delta_similar as less concentrated; in between as similar. Uncalibrated descriptive cut-offs."
+  },
+  "references": {
+    "landt2012": "Landt SG, Marinov GK, Kundaje A, et al. ChIP-seq guidelines and practices of the ENCODE and modENCODE consortia. Genome Research. 2012;22(9):1813-1831. doi:10.1101/gr.136184.111",
+    "kharchenko2008": "Kharchenko PV, Tolstorukov MY, Park PJ. Design and analysis of ChIP-seq experiments for DNA-binding proteins. Nature Biotechnology. 2008;26(12):1351-1359. doi:10.1038/nbt.1508",
+    "ramirez2016": "Ramirez F, Ryan DP, Gruning B, et al. deepTools2: a next generation web server for deep-sequencing data analysis. Nucleic Acids Research. 2016;44(W1):W160-W165. doi:10.1093/nar/gkw257",
+    "lorenz1905": "Lorenz MO. Methods of measuring the concentration of wealth. Publications of the American Statistical Association. 1905;9(70):209-219.",
+    "gini1912": "Gini C. Variabilita e mutabilita. Bologna: Tipografia di Paolo Cuppini; 1912.",
+    "li2011": "Li Q, Brown JB, Huang H, Bickel PJ. Measuring reproducibility of high-throughput experiments. Annals of Applied Statistics. 2011;5(3):1752-1779. doi:10.1214/11-AOAS466",
+    "zhang2008": "Zhang Y, Liu T, Meyer CA, et al. Model-based analysis of ChIP-Seq (MACS). Genome Biology. 2008;9:R137. doi:10.1186/gb-2008-9-9-r137",
+    "spearman1904": "Spearman C. The proof and measurement of association between two things. American Journal of Psychology. 1904;15(1):72-101.",
+    "jolliffe2002": "Jolliffe IT. Principal Component Analysis. 2nd ed. New York: Springer; 2002.",
+    "ernst2012": "Ernst J, Kellis M. ChromHMM: automating chromatin-state discovery and characterization. Nature Methods. 2012;9(3):215-216. doi:10.1038/nmeth.1906",
+    "roadmap2015": "Roadmap Epigenomics Consortium, Kundaje A, Meuleman W, et al. Integrative analysis of 111 reference human epigenomes. Nature. 2015;518(7539):317-330. doi:10.1038/nature14248",
+    "chipr_newell2020": "Newell R, Piper M, Boden M, Essebier A, et al. ChIP-R: a reproducible peak calling pipeline for ChIP-seq data. bioRxiv 2020. doi:10.1101/2020.11.24.396960"
+  },
+  "methods": [
+    {
+      "id": "verdict_policy",
+      "title": "Verdicts and the decision policy",
+      "what": "Each sample gets one verdict (GOOD, ACCEPTABLE, CAUTION, POOR or INCONCLUSIVE) from a fixed table of rules. Nothing is decided by a language model.",
+      "how": "Every rule compares one measured value with a limit taken from the thresholds file. A failed rule (FAIL) or several warnings (WARN) move the verdict towards POOR; a rule that could not be evaluated (NA) makes a GOOD call impossible and leads to INCONCLUSIVE.",
+      "example": "A sample with one failed rule and no other warnings is CAUTION; a sample with a critical failure is POOR even when every other rule passes.",
+      "reading": "Read the verdict as a prompt to look at the flagged rules, not as a pass or fail of the experiment.",
+      "limits": "The policy is a decision aid. A single metric can be wrong for a given protocol; the rule trail in the assessment file shows the value, the limit and the source of every flag.",
+      "refs": []
+    },
+    {
+      "id": "evidence_grades",
+      "title": "Evidence grades of thresholds",
+      "what": "Each threshold is labelled with the strength of its source: A consortium standard, B method paper, L laboratory heuristic, V vendor guidance, I informational.",
+      "how": "The grade is stored next to every limit in the thresholds file and printed in the rule table of this report.",
+      "example": "A duplication limit from a consortium guideline is grade A; a signal-concentration limit set by the laboratory is grade L.",
+      "reading": "A grade L or V rule is a local convention, not a published requirement. Do not describe it as a consortium standard.",
+      "limits": "Grades describe the source of a number, not its suitability for a particular antibody or cell type.",
+      "refs": [
+        "landt2012"
+      ]
+    },
+    {
+      "id": "usable_depth",
+      "title": "Usable fragments (sequencing depth)",
+      "what": "The number of fragments that remain after removing duplicates, unmapped and low-quality reads, as recorded by the source pipeline.",
+      "how": "Read from the Stats table of the standard report; compared with a reference depth for the assay class. Values are in fragments, not reads.",
+      "example": "A library with 2 million usable fragments and a reference of 20 million is short of the reference, but an extremely clean library can still give a usable peak set at lower depth.",
+      "reading": "Depth below the reference is a reason to look at other metrics first. Whether it limits the analysis depends on complexity and the antibody's enrichment.",
+      "limits": "Reads that were counted in millions in the source table are converted only when the column name carries the _M suffix.",
+      "refs": [
+        "landt2012"
+      ]
+    },
+    {
+      "id": "duplication_complexity",
+      "title": "Duplication, NRF and PBC (library complexity)",
+      "what": "How many of the mapped reads are unique positions. Duplicates are reads at the same position; NRF and PBC summarise how many distinct positions the library covers.",
+      "how": "Duplicate fraction = duplicate reads / mapped reads. NRF = distinct positions / total reads. PBC1 = positions with one read / distinct positions; PBC2 = positions with one read / positions with two reads.",
+      "example": "A library with 7% duplicates and most positions covered by one read is complex; a library with 70% duplicates has been over-amplified or had too little input.",
+      "reading": "High duplication with low complexity means deeper sequencing adds little, so the library should be re-prepared rather than re-sequenced.",
+      "limits": "These values come from the source pipeline. Their definitions can differ between pipelines, so compare within one pipeline only.",
+      "refs": [
+        "landt2012"
+      ]
+    },
+    {
+      "id": "crosscorrelation",
+      "title": "Strand cross-correlation (NSC and RSC)",
+      "what": "Enrichment of the strand-specific read positions around the fragment length. A sharp peak at the fragment length indicates that the immunoprecipitated DNA is fragment-enriched.",
+      "how": "The normalised strand cross-correlation (NSC) is the fragment-length peak divided by the background; the relative strand correlation (RSC) is the peak height relative to the read-length peak. Both are computed by the source pipeline.",
+      "example": "A library with a clear fragment-length peak that is at least several times the background is strongly structured; a library with no peak behaves like unstructured input.",
+      "reading": "RSC values very far from the usual range, including Inf or a very large value, usually indicate that the library had almost no usable reads. Treat them as a failed measurement.",
+      "limits": "The metric is informative for transcription-factor-type data; for broad marks it is weaker. A missing RSC is reported as not available, not as a pass.",
+      "refs": [
+        "kharchenko2008",
+        "landt2012"
+      ]
+    },
+    {
+      "id": "frip",
+      "title": "Fraction of reads in peaks (FRiP)",
+      "what": "The fraction of usable reads that fall inside the sample's called peaks.",
+      "how": "FRiP = reads overlapping peaks / usable reads. Computed on the pipeline's peak set and the same reads used for the statistics.",
+      "example": "If 5% of the reads fall in peaks and an input control gives 1%, the IP is enriched about five-fold in the peak regions.",
+      "reading": "FRiP has no consortium threshold for ChIP-seq; the value is only meaningful relative to the control and to the other samples of the same target.",
+      "limits": "FRiP depends on the peak caller's sensitivity and threshold. Compare samples called with the same settings.",
+      "refs": [
+        "landt2012",
+        "zhang2008"
+      ]
+    },
+    {
+      "id": "peak_counts",
+      "title": "Peak counts",
+      "what": "The number of peaks in the sample's primary peak set, compared with an expected range for the antigen when one is given.",
+      "how": "Count of records in the narrowPeak or broadPeak file after the pipeline's filter. Expected ranges come from the expectedPeakCounts configuration.",
+      "example": "A factor with tens of thousands of strong sites that gives only a few hundred peaks is under-enriched or was called with an overly strict threshold.",
+      "reading": "Peak counts describe the caller's output as much as the biology; do not compare counts across different callers or calling modes.",
+      "limits": "Broad targets called in narrow mode produce clustered narrow peaks that describe the calling mode, not the target.",
+      "refs": [
+        "zhang2008"
+      ]
+    },
+    {
+      "id": "signal_gini",
+      "title": "Gini coefficient of binned signal",
+      "what": "A single number between 0 and 1 that summarises how unequally a sample's signal is spread across the genome. 0 means every bin holds the same signal; values near 1 mean almost all the signal is in a few bins.",
+      "how": "The genome is split into fixed bins (500 bp in this run); the bigWig signal is averaged per bin. Bins are sorted by signal, x1 <= ... <= xn, and G = 2 * sum(i * xi) / (n * sum(xi)) - (n + 1) / n. This is the Gini coefficient of Gini (1912), equal to twice the area between the Lorenz curve (Lorenz, 1905) and the diagonal.",
+      "example": "Consider 1,000 bins. If every bin holds 1 unit of signal, G = 0. If one bin holds all 1,000 units, G is close to 1. A sample where the top 10% of bins holds 50% of the signal is moderately concentrated.",
+      "reading": "The useful quantity is the difference between the IP and its own control, Gini(IP) - Gini(control). A positive difference means the IP concentrates signal more than the input does; a difference at or below zero means the IP is no more concentrated than background (laboratory warning limit, grade L). The bands in the report are descriptive and uncalibrated.",
+      "limits": "The value depends on the bin size, on the fraction of bins with no signal, and on how the bigWig was normalised. Compare samples only when they share the same bin size and normalisation. With one control per IP, the difference depends on that control's own Gini.",
+      "refs": [
+        "gini1912",
+        "lorenz1905"
+      ]
+    },
+    {
+      "id": "top_share",
+      "title": "Top-bin signal share (fingerprint-style)",
+      "what": "The share of total signal held by the top 0.1%, 1%, 5% or 10% of bins, ranked from highest signal. It answers: how much of the sample's signal sits in its strongest regions?",
+      "how": "Sort the bin signal in descending order and sum the top k bins divided by the total signal. The cumulative curve over all ranks is the fingerprint curve described by Ramirez et al. (2016) for plotFingerprint.",
+      "example": "If the top 1% of bins hold 4% of the signal, the sample is close to uniform (1% of bins would hold 1% of signal if signal were equal). If they hold 30%, the signal is strongly concentrated.",
+      "reading": "A useful IP separates from its input over the top 1% to 10% of bins. A curve that lies on the input's curve, or below it, means the IP adds no concentrated signal.",
+      "limits": "Bins of 500 bp at genome scale are dominated by background, so the top-bin share of a weak IP can still be small even if a few hundred peaks are real.",
+      "refs": [
+        "ramirez2016"
+      ]
+    },
+    {
+      "id": "signal_in_peaks",
+      "title": "Share of signal in the sample's own peak bins",
+      "what": "The fraction of total signal that lies in bins overlapping the sample's own called peaks.",
+      "how": "Bins are marked if they overlap any of the sample's peak regions; the share is the signal in marked bins divided by total signal.",
+      "example": "If 2% of the signal lies in peak bins and that is the same as the input, the peaks do not capture the IP's enrichment.",
+      "reading": "A larger share than the control's indicates that the called peaks hold enriched signal. Compare with the control to separate enrichment from simply having many peaks.",
+      "limits": "Depends on the peak caller and on the threshold. Not available when a sample has no peak file.",
+      "refs": [
+        "zhang2008"
+      ]
+    },
+    {
+      "id": "signal_reading",
+      "title": "Plain-language reading of concentration against control",
+      "what": "A descriptive sentence per IP sample combining the Gini difference with the top-bin and peak-bin shares, so that a good IP is interpreted as well as a failed one.",
+      "how": "The Gini difference is placed into one of three bands (see bands in this template). The sentence repeats the Gini difference, the top-1% share of the IP and its control, and the share of signal in own peak bins.",
+      "example": "An IP whose Gini is 0.12 above its input, with 3% versus 1% of signal in the top 1% of bins, reads as more concentrated than its control.",
+      "reading": "A 'more concentrated' reading is supporting evidence of enrichment. It does not replace locus-level checks at known positive and negative regions.",
+      "limits": "The bands are uncalibrated. Their cut-offs are set in this template and should be revisited once a set of reference datasets is available.",
+      "refs": [
+        "gini1912",
+        "ramirez2016"
+      ]
+    },
+    {
+      "id": "replicate_correlation",
+      "title": "Replicate correlation of binned signal",
+      "what": "How similarly two samples distribute their signal across the same bins. High correlation means the replicates recover the same regions.",
+      "how": "Bins are restricted to the genome-wide set (any signal) or to the target's peak bins. Values are log2(signal + pseudocount) and then Pearson and Spearman coefficients are computed for each pair (Spearman, 1904). Pearson on raw values is also reported.",
+      "example": "Two replicates with Spearman 0.9 in peak bins recover the same enriched regions; two replicates with Spearman 0.1 do not, even if their genome-wide values agree.",
+      "reading": "Peak-bin Spearman separates enrichment from background, and a group is judged by the replicates' agreement with one another, not with the input.",
+      "limits": "When only a small fraction of bins carry signal, the correlation is dominated by sampling noise; such comparisons are reported as uninformative rather than discordant.",
+      "refs": [
+        "spearman1904",
+        "li2011",
+        "ramirez2016"
+      ]
+    },
+    {
+      "id": "pca",
+      "title": "Principal component analysis of samples",
+      "what": "A projection of all samples onto the directions of largest shared variation in the binned log signal.",
+      "how": "Singular value decomposition of the centred log2 signal matrix; the first components are plotted with their explained variance (Jolliffe, 2002).",
+      "example": "If the replicates of one condition cluster together and away from another condition, the main variation is biological or technical structure shared by those samples.",
+      "reading": "A single sample far from its replicates on the first components is a candidate outlier; check it with the replicate correlation before concluding anything.",
+      "limits": "PCA on few samples is unstable; explained variance with two or three samples says little.",
+      "refs": [
+        "jolliffe2002"
+      ]
+    },
+    {
+      "id": "replicate_outliers",
+      "title": "Outlier and discordance rules within a replicate group",
+      "what": "Flags a replicate that agrees much less with its peers than they agree with each other.",
+      "how": "For each sample, the mean Spearman correlation to the other replicates of its group is computed and compared with the median among the other members. A sample far below the rest is flagged as an outlier.",
+      "example": "In a group of three where two replicates correlate at 0.8 and the third at 0.1 with both, the third is the candidate outlier.",
+      "reading": "With only two replicates the atypical one cannot be identified from correlation alone; a third replicate or known loci are needed.",
+      "limits": "Thresholds are laboratory conventions (grade L). Groups must be defined correctly in the sample sheet; a wrong group label produces a wrong outlier call.",
+      "refs": [
+        "li2011"
+      ]
+    },
+    {
+      "id": "reproducible_peaks_chipr",
+      "title": "Reproducible peaks (ChIP-R)",
+      "what": "The set of peak regions that replicates of the same target and the same condition agree on, called with a rank-based reproducibility procedure rather than a fixed threshold.",
+      "how": "For each target and condition with two or more replicate peak files, ChIP-R ranks the peaks of each replicate, intersects the replicates' ranked lists, and keeps the regions called reproducible at the default tiers. The default minimum number of replicates (-m) is the number of replicates minus one. Groups are never pooled across targets or conditions.",
+      "example": "Three replicates of one antibody in one condition with a minimum of two supporting replicates: a region present in only one replicate is not reproducible, a region present in two or three is.",
+      "reading": "The reproducible set is the statistical answer to 'which peaks do the replicates agree on'. Its size depends on the number of replicates, the caller and the rank method, so compare counts only within the same settings.",
+      "limits": "ChIP-R needs peak files of the same format and calling mode. Replicates with very different peak counts or depths are dominated by the stronger replicate. Peak-caller and threshold choices in the inputs propagate into the result.",
+      "refs": [
+        "chipr_newell2020",
+        "li2011"
+      ]
+    },
+    {
+      "id": "chromatin_context",
+      "title": "Chromatin-state context of peaks",
+      "what": "The share of a sample's peaks that fall in chromatin states expected for the target (for example promoters or enhancers for a histone mark), compared with the genome.",
+      "how": "Each peak is assigned to the state with the largest overlap in a chromatin-state model (ChromHMM style, Ernst and Kellis, 2012). The fraction in expected states is compared with the genome-wide fraction (Roadmap Epigenomics Consortium, 2015).",
+      "example": "For an active-promoter mark, a high fraction of peaks in promoter states with a large enrichment over the genome supports the antibody's expected target.",
+      "reading": "The result is only as good as the match between the model and the cell type; a mismatch can make a correct IP look wrong.",
+      "limits": "Not run unless a matching state model is supplied. Expected states for a transcription factor must be set by the user.",
+      "refs": [
+        "ernst2012",
+        "roadmap2015"
+      ]
+    },
+    {
+      "id": "control_resolution",
+      "title": "Control resolution and paired comparisons",
+      "what": "The input or IgG control paired with each IP sample, used for control-based rules and the Gini difference.",
+      "how": "Taken from the reviewed sample sheet. When a sample has no explicit control, a control is accepted only if it is unambiguous for its experiment; otherwise the control-based rules are not evaluated.",
+      "example": "One input library for all IPs of one cell type is paired with each IP; an IP with no paired input cannot receive a control-based verdict.",
+      "reading": "A paired control that is itself enriched (many peaks) makes control-based comparisons misleading; see the control-quality rule.",
+      "limits": "Automatic inference from names is a suggestion only; the reviewed sample sheet is the source of truth.",
+      "refs": [
+        "landt2012"
+      ]
+    }
+  ]
+}

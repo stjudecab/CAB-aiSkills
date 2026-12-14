@@ -1,0 +1,10 @@
+# Runtime dependencies of the expression-qc-evaluation skill (pure Python; no Bioconda binaries).
+# Installed once into the persistent venv by scripts/ensure_env.sh:
+#   ~/.cache/cursor-skills/expression-qc-evaluation/venv/
+# Rebuild after editing this file: bash scripts/ensure_env.sh --force-rebuild
+# Pins: versions on which the bundled tests pass (Python 3.10-3.12).
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.2
+matplotlib==3.8.4
+adjustText==1.3.0

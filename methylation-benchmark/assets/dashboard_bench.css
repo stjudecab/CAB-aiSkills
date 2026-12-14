@@ -1,0 +1,23 @@
+/* methylation-benchmark additions to the shared dashboard_core.css (figures, findings, prose). */
+.figtools{float:right;display:flex;gap:6px}
+.figtools a.btn{text-decoration:none}
+.figwrap{overflow:auto;max-width:100%}
+img.benchfig{display:block;max-width:100%;height:auto;cursor:zoom-in;border:1px solid var(--line);border-radius:6px;background:#fff}
+ul.findings{margin:0;padding-left:20px}
+ul.findings li{margin:0 0 7px}
+.prose{font-size:13.5px;max-width:1000px}
+.prose li{margin:0 0 5px}
+.prose code,.kv code{background:#eef1f6;border-radius:4px;padding:0 4px;font-size:12px}
+.armchip{display:inline-block;padding:1px 9px;border-radius:11px;color:#fff;font-weight:600;font-size:11.5px;margin-left:6px}
+.figzoom{position:fixed;inset:0;z-index:1000;background:rgba(15,23,42,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.figzoom img{max-width:96vw;max-height:88vh;background:#fff;border-radius:6px}
+.figzoomcap{color:#fff;margin-top:10px;font-size:13px}
+details.explain{margin-top:10px;border:1px solid var(--line);border-radius:6px;background:#f8fafc}
+details.explain>summary{cursor:pointer;padding:7px 12px;font-weight:600;font-size:12.5px;color:#1f4e79;list-style:none}
+details.explain>summary::-webkit-details-marker{display:none}
+details.explain>summary:before{content:"\25B8  "}details.explain[open]>summary:before{content:"\25BE  "}
+details.explain>.prose{padding:2px 14px 10px;max-width:1100px}
+.prose h4{margin:12px 0 4px;font-size:13px}.prose table{border-collapse:collapse;margin:6px 0}
+.prose td,.prose th{border:1px solid var(--line);padding:3px 7px;font-size:12px;vertical-align:top;text-align:left}
+.prose .eg{background:#fff8e6;border-left:3px solid #E69F00;padding:5px 10px;margin:6px 0}
+@media print{.figzoom{display:none}img.benchfig{max-width:100%;page-break-inside:avoid}.card{page-break-inside:avoid}}

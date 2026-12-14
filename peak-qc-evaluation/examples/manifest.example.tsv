@@ -1,0 +1,4 @@
+sample	condition	replicate	target	assay	peaks	peak_type	bigwig	bam	control	is_control	usable_fragments	frip
+KO_H3K4me3_R1	KO	1	H3K4me3	ChIP-seq	peaks/KO_H3K4me3_R1_peaks.narrowPeak	narrow	bigwig/KO_H3K4me3_R1.bw		KO_Input_R1	no	21000000	0.31
+KO_H3K4me3_R2	KO	2	H3K4me3	ChIP-seq	peaks/KO_H3K4me3_R2_peaks.narrowPeak	narrow	bigwig/KO_H3K4me3_R2.bw		KO_Input_R1	no	19500000	0.28
+KO_Input_R1	KO	1	Input	ChIP-seq			bigwig/KO_Input_R1.bw			yes	25000000	

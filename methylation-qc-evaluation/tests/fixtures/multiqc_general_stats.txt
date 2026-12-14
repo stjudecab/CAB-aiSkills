@@ -1,0 +1,4 @@
+Sample	Bismark_mqc-generalstats-bismark-percent_cpg_meth	Bismark_mqc-generalstats-bismark-percent_chg_meth	Bismark_mqc-generalstats-bismark-percent_chh_meth	Bismark_mqc-generalstats-bismark-percent_duplicated	Bismark_mqc-generalstats-bismark-percent_aligned	QualiMap_mqc-generalstats-qualimap-mean_coverage	FastQC_mqc-generalstats-fastqc-percent_duplicates	Bismark_mqc-generalstats-bismark-conversion_rate
+sampleB_rep1	74.1	0.6	0.9	12.5	79.0	31.2	40.1	99.1
+sampleB_rep2	73.8	0.7	0.8	14.0	80.5	29.8	38.0	99.2
+unrelated_sample	70.0	0.5	0.5	10.0	75.0	20.0	30.0	99.5

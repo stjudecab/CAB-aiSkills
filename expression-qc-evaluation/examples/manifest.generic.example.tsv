@@ -1,0 +1,7 @@
+sample	condition	strandedness	replicate	batch	paired	quant	star_log
+ctrl_rep1	control	reverse	1	b1	PE	quant/ctrl_rep1	star/ctrl_rep1.Log.final.out
+ctrl_rep2	control	reverse	2	b1	PE	quant/ctrl_rep2	star/ctrl_rep2.Log.final.out
+ctrl_rep3	control	reverse	3	b2	PE	quant/ctrl_rep3	star/ctrl_rep3.Log.final.out
+treat_rep1	treated	reverse	1	b1	PE	quant/treat_rep1	star/treat_rep1.Log.final.out
+treat_rep2	treated	reverse	2	b1	PE	quant/treat_rep2	star/treat_rep2.Log.final.out
+treat_rep3	treated	reverse	3	b2	PE	quant/treat_rep3	star/treat_rep3.Log.final.out

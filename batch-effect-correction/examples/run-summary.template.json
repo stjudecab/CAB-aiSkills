@@ -1,0 +1,15 @@
+{
+  "status": "success",
+  "whatWasDone": ["Batch correction with batch_correct.R or batch_correct.py"],
+  "findings": [],
+  "parameters": {},
+  "inputs": [],
+  "outputs": [],
+  "environmentSnapshot": {},
+  "skillsUsed": [],
+  "versions": [],
+  "warnings": [],
+  "assumptions": [],
+  "manualSteps": [],
+  "limitations": []
+}

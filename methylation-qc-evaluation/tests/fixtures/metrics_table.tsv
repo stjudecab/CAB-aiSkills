@@ -1,0 +1,3 @@
+sample_id	total_reads	mapping_efficiency	duplication_pct	mean_depth	noncpg_methylation_pct	cpg_methylation_pct	lambda_conversion_pct	puc19_methylation_pct	mystery_metric
+sampleC_rep1	52000000	84.0	9.0	33.0	0.4	72.0	99.6	97.0	17
+sampleC_rep2	48000000	83.0	11.0	30.5	0.5	71.5	99.5	96.5	18

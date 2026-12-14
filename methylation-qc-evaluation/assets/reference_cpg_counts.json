@@ -1,0 +1,46 @@
+{
+ "description": "Reference CpG counts used as the baseline ('1') of the CpG coverage metrics. A CpG site is one CG dinucleotide on the forward strand (soft-masked bases included) in chr1..chrN, chrX, chrY; chrM is listed separately and excluded. Strand-split pipelines that call the C and the G as separate sites see twice as many sites; the evaluator detects that from the CpG table and doubles the count. Counted with scripts/mqc_refcount.py on 2026-11-19.",
+ "genomes": {
+  "hg19": {
+   "nuclear_cpg_sites": 28217009,
+   "nuclear_bases": 3095677412,
+   "chrM_cpg_sites": 435,
+   "chr1_length": 249250621,
+   "source": "CAB shared reference genome.fa (hg19)"
+  },
+  "hg38": {
+   "nuclear_cpg_sites": 29401360,
+   "nuclear_bases": 3088269832,
+   "chrM_cpg_sites": 435,
+   "chr1_length": 248956422,
+   "source": "CAB shared reference genome.fa (hg38)"
+  },
+  "mm10": {
+   "nuclear_cpg_sites": 21867550,
+   "nuclear_bases": 2725521370,
+   "chrM_cpg_sites": 287,
+   "chr1_length": 195471971,
+   "source": "CAB shared reference genome.fa (mm10)"
+  },
+  "mm39": {
+   "nuclear_cpg_sites": 21889219,
+   "nuclear_bases": 2723414844,
+   "chrM_cpg_sites": 287,
+   "chr1_length": 195154279,
+   "source": "UCSC goldenPath/mm39/bigZips/mm39.fa.gz (downloaded 2026-11-19, sha256 prefix e558d498b49ee50b); not present in the CAB shared tree"
+  }
+ },
+ "panels": {
+  "twistbfx_emseq_hg38": {
+   "cpg_sites": 3980000,
+   "computed_from_bed": 3976762,
+   "bases": 123144327,
+   "source": "on_target_cpg_reference_count delivered by TwistBFX in TWIST mode (hg38), 3,980,000; cross-check: CpG sites inside the merged target BED file of one delivered TWIST run counted on the hg38 reference = 3,976,762 over 123,144,327 bases (equals the delivered bait_territory)."
+  }
+ },
+ "notes": [
+  "The evaluator uses the pipeline-delivered panel CpG count for targeted designs (column on_target_cpg_reference_count); the panels entry documents the known TwistBFX hg38 value.",
+  "No TwistBFX hg19 panel count is stored: it was not available. Pass --refCpgCount or rely on the delivered column.",
+  "Custom panels without a delivered or supplied count use the run union of covered CpGs as a relative baseline."
+ ]
+}

@@ -1,0 +1,8 @@
+{
+  "core_version": "1.0.1",
+  "files": {
+    "assets/dashboard_core.css": "8403eb3e6d82129b3f679147a61b5ca002f1fea1fec3b526d7e67ae3b288c453"
+  },
+  "source": "peak-qc-evaluation/assets/dashboard_core.css (shared CAB-aiSkills dashboard stylesheet, core 1.0.1)",
+  "note": "Only the shared stylesheet is used here; the benchmark pages are rendered by assets/dashboard_bench.js with the same markup and classes. Edit the master copy and re-sync; do not edit dashboard_core.css in this skill only."
+}

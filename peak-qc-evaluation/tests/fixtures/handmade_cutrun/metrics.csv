@@ -1,0 +1,4 @@
+Sample,Total Reads,Alignment Rate,Duplication Fraction,Usable Reads,FRiP (%)
+H3K27me3_rep1,9200000,96.1,0.12,7600000,38.5
+H3K27me3_rep2,8700000,95.4,0.15,7100000,34.9
+IgG_rep1,6100000,93.8,0.31,3900000,2.1

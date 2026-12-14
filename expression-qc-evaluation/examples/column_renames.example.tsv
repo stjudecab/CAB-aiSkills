@@ -1,0 +1,7 @@
+source_column	canonical	scale	file
+# a column holding duplication as a 0-1 fraction in one table
+dup_frac	dup_pct	fraction	lab_metrics.tsv
+# an rRNA percentage under a lab-specific header in any table
+Pct rRNA reads	rrna_pct	1	*
+# a strand fraction already in percent
+Pct antisense	reverse_stranded_pct	1	*

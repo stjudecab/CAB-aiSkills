@@ -1,0 +1,172 @@
+{
+  "schemaVersion": "1.0",
+  "description": "Column-synonym table for per-sample metric tables (MultiQC general stats and multiqc_*.txt, nf-core/rnaseq, STAR Log.final.out, Salmon meta_info, Picard, RSeQC, Qualimap, RNA-SeQC, CAB Automapper .report and hand-made tables). Names are matched after normalisation: lower case, '%' becomes 'pct', a MultiQC general-stats prefix ('<Tool>_mqc-generalstats-<tool>-') is removed and every run of other characters becomes '_'. Synonyms are tried in order; the first one present in a table wins. 'scale: fraction' means the source stores 0-1 values that are multiplied by 100 (only when every value is <= 1). 'sum' entries add two or more columns (all must be present). Extend this table or pass --columnRenames instead of editing scripts.",
+  "sampleColumns": ["sample", "sample_id", "sampleid", "sample_name", "id", "name", "samples"],
+  "canonical": {
+    "reads_raw": {
+      "unit": "count",
+      "label": "Total input reads or read pairs",
+      "synonyms": [
+        {"name": "reads_raw"}, {"name": "READS_RAW"}, {"name": "total_reads"}, {"name": "Total Reads"},
+        {"name": "number_of_input_reads"}, {"name": "num_processed"}, {"name": "input_reads"},
+        {"name": "raw_total_sequences"}, {"name": "total_passed"}
+      ]
+    },
+    "aligned_reads": {
+      "unit": "count",
+      "label": "Mapped reads (mates counted separately)",
+      "synonyms": [
+        {"name": "aligned_reads"}, {"name": "READS_MAPPED"}, {"name": "reads_mapped"}, {"name": "mapped_passed"},
+        {"name": "Mapped Reads"}, {"name": "reads_aligned"}
+      ]
+    },
+    "aligned_fragments": {
+      "unit": "count",
+      "label": "Aligned reads (single-end) or read pairs (paired-end)",
+      "synonyms": [
+        {"name": "aligned_fragments"}, {"name": "mapped_fragments"}, {"name": "num_mapped"},
+        {"sum": ["uniquely_mapped", "multimapped"]},
+        {"sum": ["uniquely_mapped_reads_number", "number_of_reads_mapped_to_multiple_loci"]}
+      ]
+    },
+    "mapped_pct": {
+      "unit": "percent",
+      "label": "Reads aligned (%)",
+      "synonyms": [
+        {"name": "mapped_pct"}, {"name": "MAPPED (%)"}, {"name": "mapped_percent"}, {"name": "percent_mapped"},
+        {"name": "mapping_pct"}, {"name": "alignment_rate"}, {"name": "overall_alignment_rate"},
+        {"name": "reads_mapped_percent"}, {"name": "mapped_passed_pct"},
+        {"name": "Mapping Rate", "scale": "fraction"}, {"name": "mapping_rate", "scale": "fraction"},
+        {"sum": ["uniquely_mapped_percent", "multimapped_percent"]},
+        {"sum": ["uniquely_mapped_reads_pct", "pct_of_reads_mapped_to_multiple_loci"]}
+      ]
+    },
+    "unique_mapped_pct": {
+      "unit": "percent",
+      "label": "Uniquely mapped reads (%)",
+      "synonyms": [
+        {"name": "unique_mapped_pct"}, {"name": "uniquely_mapped_percent"}, {"name": "uniquely_mapped_reads_pct"},
+        {"name": "UNIQUE_MAPPED (%)"}, {"name": "unique_pct"}
+      ]
+    },
+    "multi_mapped_pct": {
+      "unit": "percent",
+      "label": "Multi-mapped reads (%)",
+      "synonyms": [
+        {"name": "multi_mapped_pct"}, {"name": "multimapped_percent"}, {"name": "pct_of_reads_mapped_to_multiple_loci"},
+        {"name": "MULTI_MAPPED (%)"}, {"name": "multimapped_pct"}
+      ]
+    },
+    "dup_pct": {
+      "unit": "percent",
+      "label": "Duplicate reads (%)",
+      "synonyms": [
+        {"name": "dup_pct"}, {"name": "DUPLICATION (%)"}, {"name": "duplication_pct"}, {"name": "percent_duplication_pct"},
+        {"name": "duplicate_pct"}, {"name": "pct_duplication"},
+        {"name": "PERCENT_DUPLICATION", "scale": "fraction"}, {"name": "Duplicate Rate of Mapped", "scale": "fraction"}
+      ]
+    },
+    "reverse_stranded_pct": {
+      "unit": "percent",
+      "label": "Reverse-stranded reads (%)",
+      "synonyms": [
+        {"name": "reverse_stranded_pct"}, {"name": "REVERSE_STRANDED (%)"}, {"name": "reverse_pct"},
+        {"name": "antisense_pct"}, {"name": "pe_antisense", "scale": "fraction"}, {"name": "se_antisense", "scale": "fraction"}
+      ]
+    },
+    "forward_stranded_pct": {
+      "unit": "percent",
+      "label": "Forward-stranded reads (%)",
+      "synonyms": [
+        {"name": "forward_stranded_pct"}, {"name": "FORWARD_STRANDED (%)"}, {"name": "forward_pct"},
+        {"name": "sense_pct"}, {"name": "pe_sense", "scale": "fraction"}, {"name": "se_sense", "scale": "fraction"}
+      ]
+    },
+    "strandedness_observed": {
+      "unit": "label",
+      "label": "Strandedness label reported by the pipeline",
+      "synonyms": [
+        {"name": "strandedness_observed"}, {"name": "inferred_strandedness"}, {"name": "strandedness_inferred"},
+        {"name": "predicted_strandedness"}
+      ]
+    },
+    "coding_pct": {
+      "unit": "percent",
+      "label": "Coding bases (%)",
+      "synonyms": [
+        {"name": "coding_pct"}, {"name": "BASE_CODING (%)"}, {"name": "cds_exons_tag_pct"},
+        {"name": "PCT_CODING_BASES", "scale": "fraction"}
+      ]
+    },
+    "utr_pct": {
+      "unit": "percent",
+      "label": "UTR bases (%)",
+      "synonyms": [
+        {"name": "utr_pct"}, {"name": "BASE_UTR (%)"}, {"sum": ["5_utr_exons_tag_pct", "3_utr_exons_tag_pct"]},
+        {"name": "PCT_UTR_BASES", "scale": "fraction"}
+      ]
+    },
+    "exonic_pct": {
+      "unit": "percent",
+      "label": "Exonic bases or reads (%)",
+      "synonyms": [
+        {"name": "exonic_pct"}, {"name": "pct_exonic"}, {"name": "percent_exonic"}, {"name": "exonic_percent"},
+        {"name": "Exonic Rate", "scale": "fraction"}, {"name": "PCT_MRNA_BASES", "scale": "fraction"}
+      ]
+    },
+    "intron_pct": {
+      "unit": "percent",
+      "label": "Intronic bases or reads (%)",
+      "synonyms": [
+        {"name": "intron_pct"}, {"name": "BASE_INTRON (%)"}, {"name": "intronic_pct"}, {"name": "pct_intronic"},
+        {"name": "percent_intronic"}, {"name": "intronic_percent"}, {"name": "introns_tag_pct"},
+        {"name": "Intronic Rate", "scale": "fraction"}, {"name": "PCT_INTRONIC_BASES", "scale": "fraction"}
+      ]
+    },
+    "intergenic_pct": {
+      "unit": "percent",
+      "label": "Intergenic bases or reads (%)",
+      "synonyms": [
+        {"name": "intergenic_pct"}, {"name": "BASE_INTERGENIC (%)"}, {"name": "pct_intergenic"},
+        {"name": "percent_intergenic"}, {"name": "intergenic_percent"}, {"name": "other_intergenic_tag_pct"},
+        {"name": "Intergenic Rate", "scale": "fraction"}, {"name": "PCT_INTERGENIC_BASES", "scale": "fraction"}
+      ]
+    },
+    "rrna_pct": {
+      "unit": "percent",
+      "label": "Ribosomal RNA bases or reads (%)",
+      "synonyms": [
+        {"name": "rrna_pct"}, {"name": "BASE_RIBOSOMAL (%)"}, {"name": "pct_rrna"}, {"name": "percent_rrna"},
+        {"name": "rrna_percent"}, {"name": "ribosomal_pct"},
+        {"name": "rRNA Rate", "scale": "fraction"}, {"name": "PCT_RIBOSOMAL_BASES", "scale": "fraction"}
+      ]
+    },
+    "mito_pct_reported": {
+      "unit": "percent",
+      "label": "Mitochondrial reads reported by the pipeline (%)",
+      "synonyms": [
+        {"name": "mito_pct"}, {"name": "mt_pct"}, {"name": "pct_mito"}, {"name": "percent_mito"},
+        {"name": "mitochondrial_pct"}, {"name": "pct_mitochondrial"}
+      ]
+    },
+    "five_three_bias": {
+      "unit": "ratio",
+      "label": "5'-3' coverage bias",
+      "synonyms": [
+        {"name": "five_three_bias"}, {"name": "5_3_bias"}, {"name": "5'-3' bias"}, {"name": "MEDIAN_5PRIME_TO_3PRIME_BIAS"}
+      ]
+    },
+    "genes_detected_reported": {
+      "unit": "count",
+      "label": "Genes detected (reported by the pipeline)",
+      "synonyms": [
+        {"name": "genes_detected_reported"}, {"name": "Genes Detected"}, {"name": "genes_detected"}, {"name": "num_genes_detected"}
+      ]
+    },
+    "report_status": {
+      "unit": "label",
+      "label": "Pipeline status column (CAB Automapper STATUS)",
+      "synonyms": [{"name": "STATUS"}]
+    }
+  }
+}

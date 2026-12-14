@@ -1,0 +1,4 @@
+pattern	expected	tier
+lambda	unmethylated	kit
+pUC19	methylated	kit
+ecoli	unmethylated	generic

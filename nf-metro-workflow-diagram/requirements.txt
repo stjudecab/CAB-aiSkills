@@ -1,0 +1,5 @@
+# Persistent venv for the nf-metro-workflow-diagram skill (Python >= 3.11, see python-requirement.txt).
+# Created once by scripts/ensure_env.sh under ~/.cache/cursor-skills/nf-metro-workflow-diagram/venv/
+# and rebuilt automatically when this file changes, or with: bash scripts/ensure_env.sh --force-rebuild
+# nf-metro is pinned because layout/routing behaviour (and the bundled example renders) depend on 2.1.0.
+nf-metro==2.1.0

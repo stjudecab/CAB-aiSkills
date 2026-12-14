@@ -1,0 +1,349 @@
+{
+  "title": "Example peak-calling QC workflow",
+  "style": "nfcore",
+  "legend": "bl",
+  "lines": [
+    {
+      "id": "core",
+      "name": "Core QC path",
+      "color": "#2db572"
+    },
+    {
+      "id": "spike",
+      "name": "Spike-in (S2/S3)",
+      "color": "#f59e0b"
+    },
+    {
+      "id": "qc",
+      "name": "Optional QC (off by default)",
+      "color": "#a855f7"
+    },
+    {
+      "id": "peaks",
+      "name": "Peak calling (MACS2 / SICER)",
+      "color": "#ef4444"
+    }
+  ],
+  "sections": [
+    {
+      "id": "s_inputs",
+      "title": "Inputs and validation",
+      "stations": [
+        {
+          "id": "validate",
+          "label": "Validate inputs"
+        },
+        {
+          "id": "versions",
+          "label": "Runtime versions"
+        },
+        {
+          "id": "meta",
+          "label": "Prepare metadata"
+        }
+      ],
+      "edges": [
+        [
+          "validate",
+          "core",
+          "versions"
+        ],
+        [
+          "versions",
+          "core",
+          "meta"
+        ]
+      ]
+    },
+    {
+      "id": "s_species",
+      "title": "Species separation",
+      "stations": [
+        {
+          "id": "sfork",
+          "label": ""
+        },
+        {
+          "id": "split",
+          "label": "Split BAMs"
+        },
+        {
+          "id": "spikestats",
+          "label": "Spike stats"
+        },
+        {
+          "id": "passthru",
+          "label": "Pass-through"
+        }
+      ],
+      "edges": [
+        [
+          "sfork",
+          "core",
+          "passthru"
+        ],
+        [
+          "sfork",
+          "core",
+          "split"
+        ],
+        [
+          "split",
+          "spike",
+          "spikestats"
+        ]
+      ]
+    },
+    {
+      "id": "s_pre",
+      "title": "Preprocessing",
+      "stations": [
+        {
+          "id": "dedup",
+          "label": "Dedup"
+        },
+        {
+          "id": "spp",
+          "label": "Cross-corr"
+        },
+        {
+          "id": "clean",
+          "label": "Clean BAM"
+        },
+        {
+          "id": "frag",
+          "label": "Fragment BEDs"
+        }
+      ],
+      "edges": [
+        [
+          "dedup",
+          "core",
+          "spp"
+        ],
+        [
+          "dedup",
+          "core",
+          "clean"
+        ],
+        [
+          "spp",
+          "core",
+          "frag"
+        ],
+        [
+          "clean",
+          "core",
+          "frag"
+        ]
+      ]
+    },
+    {
+      "id": "s_down",
+      "title": "Tracks, peaks and QC",
+      "stations": [
+        {
+          "id": "dsfork",
+          "label": ""
+        },
+        {
+          "id": "bigwig",
+          "label": "bigWig"
+        },
+        {
+          "id": "rescale",
+          "label": "Spike rescale"
+        },
+        {
+          "id": "bwsum",
+          "label": "bigWig summary"
+        },
+        {
+          "id": "corrpca",
+          "label": "Correlation + PCA"
+        },
+        {
+          "id": "register",
+          "label": "Register"
+        },
+        {
+          "id": "manifest",
+          "label": "Pair controls"
+        },
+        {
+          "id": "callers",
+          "label": "MACS2 / SICER"
+        },
+        {
+          "id": "frip",
+          "label": "FRiP"
+        },
+        {
+          "id": "index",
+          "label": "Index BAM"
+        },
+        {
+          "id": "picard",
+          "label": "Picard metrics"
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity"
+        },
+        {
+          "id": "samstats",
+          "label": "Stats + FastQC"
+        },
+        {
+          "id": "finger",
+          "label": "Fingerprint"
+        }
+      ],
+      "edges": [
+        [
+          "dsfork",
+          "core",
+          "bigwig"
+        ],
+        [
+          "dsfork",
+          "spike",
+          "rescale"
+        ],
+        [
+          "dsfork",
+          "peaks",
+          "register"
+        ],
+        [
+          "dsfork",
+          "qc",
+          "index"
+        ],
+        [
+          "bigwig",
+          "core",
+          "bwsum"
+        ],
+        [
+          "rescale",
+          "spike",
+          "bwsum"
+        ],
+        [
+          "bwsum",
+          "core, spike",
+          "corrpca"
+        ],
+        [
+          "register",
+          "peaks",
+          "manifest"
+        ],
+        [
+          "manifest",
+          "peaks",
+          "callers"
+        ],
+        [
+          "callers",
+          "peaks",
+          "frip"
+        ],
+        [
+          "index",
+          "qc",
+          "picard"
+        ],
+        [
+          "picard",
+          "qc",
+          "complexity"
+        ],
+        [
+          "complexity",
+          "qc",
+          "samstats"
+        ],
+        [
+          "samstats",
+          "qc",
+          "finger"
+        ]
+      ]
+    },
+    {
+      "id": "s_delivery",
+      "title": "Summary and delivery",
+      "stations": [
+        {
+          "id": "tables",
+          "label": "Summary tables"
+        },
+        {
+          "id": "final",
+          "label": "Finalize"
+        }
+      ],
+      "edges": [
+        [
+          "tables",
+          "core, spike, qc, peaks",
+          "final"
+        ]
+      ]
+    }
+  ],
+  "crossEdges": [
+    [
+      "meta",
+      "core",
+      "sfork"
+    ],
+    [
+      "passthru",
+      "core",
+      "dedup"
+    ],
+    [
+      "split",
+      "core",
+      "dedup"
+    ],
+    [
+      "frag",
+      "core, peaks, qc",
+      "dsfork"
+    ],
+    [
+      "spikestats",
+      "spike",
+      "dsfork"
+    ],
+    [
+      "corrpca",
+      "core, spike",
+      "tables"
+    ],
+    [
+      "frip",
+      "peaks",
+      "tables"
+    ],
+    [
+      "finger",
+      "qc",
+      "tables"
+    ]
+  ],
+  "fixedCells": {
+    "s_inputs": [
+      0,
+      0
+    ],
+    "s_species": [
+      1,
+      0
+    ]
+  }
+}

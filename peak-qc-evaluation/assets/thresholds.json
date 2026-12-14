@@ -1,0 +1,1042 @@
+{
+  "schemaVersion": "1.0",
+  "description": "Data-driven QC rule table for peak-qc-evaluation. Edit this file (or pass --thresholds) to change policy; no code change is needed. Every rule carries an evidence grade so a reader can tell a published consortium standard from a vendor suggestion or a CAB lab heuristic.",
+  "evidenceGrades": {
+    "A": "Current published consortium data standard (ENCODE portal pages, retrieved 2026-11-04).",
+    "B": "Peer-reviewed method or guideline paper, not a hard pass/fail standard.",
+    "V": "Vendor or community practice; no consensus standard exists. Can never produce a FAIL on its own.",
+    "L": "CAB lab practice: decision rules the lab applies to its own standard reports and the lab's manual replicate-validation notes. Calibrated to this lab's data, not general.",
+    "I": "Informational only. Reported and plotted, never changes a verdict."
+  },
+  "failCap": {
+    "A": "FAIL",
+    "B": "FAIL",
+    "L": "FAIL",
+    "V": "WARN",
+    "I": "INFO"
+  },
+  "verdictPolicy": {
+    "POOR": "at least one FAIL on a rule with severity 'critical', or two or more FAILs of any severity",
+    "CAUTION": "exactly one non-critical FAIL, or three or more WARNs",
+    "ACCEPTABLE": "one or two WARNs and no FAIL",
+    "GOOD": "no WARN and no FAIL, and every core rule was evaluable",
+    "INCONCLUSIVE": "a core rule could not be evaluated (missing metric) and nothing evaluated so far is FAIL; the sample is never called GOOD on incomplete evidence"
+  },
+  "coreRules": [
+    "depth",
+    "mapping",
+    "duplication",
+    "enrichment"
+  ],
+  "assayClasses": {
+    "chip_tf": {
+      "label": "ChIP-seq, transcription factor / narrow-binding protein",
+      "protocol": "chip"
+    },
+    "chip_tf_broad": {
+      "label": "ChIP-seq, broad-binding chromatin protein (non-histone)",
+      "protocol": "chip"
+    },
+    "chip_histone_narrow": {
+      "label": "ChIP-seq, narrow histone mark",
+      "protocol": "chip"
+    },
+    "chip_histone_broad": {
+      "label": "ChIP-seq, broad histone mark",
+      "protocol": "chip"
+    },
+    "chip_control": {
+      "label": "ChIP-seq input / IgG control",
+      "protocol": "chip"
+    },
+    "cutrun_tf": {
+      "label": "CUT&RUN, transcription factor",
+      "protocol": "cutrun"
+    },
+    "cutrun_histone": {
+      "label": "CUT&RUN, histone mark",
+      "protocol": "cutrun"
+    },
+    "cutrun_control": {
+      "label": "CUT&RUN IgG control",
+      "protocol": "cutrun"
+    },
+    "cuttag_tf": {
+      "label": "CUT&Tag, transcription factor",
+      "protocol": "cuttag"
+    },
+    "cuttag_histone": {
+      "label": "CUT&Tag, histone mark",
+      "protocol": "cuttag"
+    },
+    "cuttag_control": {
+      "label": "CUT&Tag IgG control",
+      "protocol": "cuttag"
+    },
+    "atac": {
+      "label": "ATAC-seq",
+      "protocol": "atac"
+    }
+  },
+  "rules": [
+    {
+      "id": "depth",
+      "title": "Sequencing depth (usable fragments)",
+      "metric": "usable_fragments",
+      "direction": "min",
+      "severity": "major",
+      "core": true,
+      "perAssay": {
+        "chip_tf": {
+          "warn": 20000000,
+          "fail": 10000000,
+          "critical": 5000000,
+          "grade": "A",
+          "source": "ENCODE TF ChIP-seq standards: target 20M usable fragments per replicate; 10-20M low; 5-10M insufficient; <5M extremely low."
+        },
+        "chip_histone_narrow": {
+          "warn": 20000000,
+          "fail": 10000000,
+          "grade": "A",
+          "source": "ENCODE histone ChIP-seq standards: narrow marks 20M usable fragments per replicate (ENCODE2 value 10M used as the FAIL line)."
+        },
+        "chip_histone_broad": {
+          "warn": 45000000,
+          "fail": 20000000,
+          "grade": "A",
+          "source": "ENCODE histone ChIP-seq standards: broad marks 45M usable fragments per replicate (ENCODE2 value 20M used as the FAIL line). H3K9me3 is an ENCODE exception counted on total mapped reads (45M); this rule uses usable fragments and so is conservative for H3K9me3."
+        },
+        "chip_control": {
+          "warn": 5000000,
+          "fail": 1000000,
+          "grade": "L",
+          "source": "CAB lab practice: control <1M reads is 'redo', <5M is 'top off'."
+        },
+        "cutrun_tf": {
+          "warn": 5000000,
+          "fail": 1000000,
+          "critical": 1000000,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). Below the fail line counts as critical (POOR). Skene 2018 Nat Protoc: ~5M paired-end reads suffice for most targets; CAB lab practice: <1M redo, <5M top off. No consensus standard exists."
+        },
+        "cutrun_histone": {
+          "warn": 5000000,
+          "fail": 1000000,
+          "critical": 1000000,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). Below the fail line counts as critical (POOR). As cutrun_tf."
+        },
+        "cutrun_control": {
+          "warn": 5000000,
+          "fail": 1000000,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). CAB lab practice for IgG controls."
+        },
+        "cuttag_tf": {
+          "warn": 5000000,
+          "fail": 1000000,
+          "critical": 1000000,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). Below the fail line counts as critical (POOR). Vendor guidance (EpiCypher) 5-8M total reads for CUT&Tag; no consensus standard."
+        },
+        "cuttag_histone": {
+          "warn": 3000000,
+          "fail": 1000000,
+          "critical": 1000000,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). Below the fail line counts as critical (POOR). Vendor and community guidance: abundant histone marks can work with 1-5M fragments."
+        },
+        "cuttag_control": {
+          "warn": 3000000,
+          "fail": 1000000,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As cuttag_histone."
+        },
+        "atac": {
+          "warn": 50000000,
+          "fail": 25000000,
+          "grade": "A",
+          "source": "ENCODE ATAC-seq standards: 25M non-duplicate non-mitochondrial reads for single-end, 50M for paired-end. Because pairing is not always known, WARN uses the paired-end value and FAIL the single-end value."
+        },
+        "chip_tf_broad": {
+          "warn": 20000000,
+          "fail": 10000000,
+          "critical": 5000000,
+          "grade": "A",
+          "source": "ENCODE TF ChIP-seq standards: target 20M usable fragments per replicate; 10-20M low; 5-10M insufficient; <5M extremely low. Applied to broad-binding non-histone proteins as well (ENCODE has no separate standard for them)."
+        }
+      },
+      "message": "{value:,.0f} usable fragments; the {grade}-grade reference is {limit:,.0f}.",
+      "remedy": "Top up sequencing of the same library if complexity is good; otherwise treat conclusions from this sample as low-power.",
+      "axis": [
+        0,
+        80000000.0
+      ]
+    },
+    {
+      "id": "mapping",
+      "title": "Alignment rate",
+      "metric": "mapping_pct",
+      "direction": "min",
+      "severity": "major",
+      "core": true,
+      "perAssay": {
+        "default": {
+          "warn": 80,
+          "fail": 50,
+          "grade": "L",
+          "source": "CAB lab practice (> 80%); ENCODE ATAC: >95% ideal, >80% may be acceptable."
+        },
+        "atac": {
+          "warn": 80,
+          "fail": 50,
+          "grade": "A",
+          "source": "ENCODE ATAC-seq: alignment rate >95% ideal, above 80% may be acceptable. The 50% FAIL line is a lab heuristic."
+        }
+      },
+      "message": "{value:.1f}% of reads aligned (reference {limit:g}%).",
+      "remedy": "Check for contamination (species, adapters, rRNA/mtDNA), reference choice, and read trimming. Hybrid spike-in BAMs: confirm which reference the percentage is computed against.",
+      "axis": [
+        0,
+        100
+      ]
+    },
+    {
+      "id": "duplication",
+      "title": "Duplicate rate",
+      "metric": "dup_pct",
+      "direction": "max",
+      "severity": "major",
+      "core": true,
+      "perAssay": {
+        "chip_tf": {
+          "warn": 30,
+          "fail": 50,
+          "grade": "L",
+          "source": "CAB lab practice: ENCODE-style <=30% preferred; >50% means redo the library."
+        },
+        "chip_histone_narrow": {
+          "warn": 30,
+          "fail": 50,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "chip_histone_broad": {
+          "warn": 30,
+          "fail": 50,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "chip_control": {
+          "warn": 30,
+          "fail": 50,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "cutrun_tf": {
+          "warn": 30,
+          "fail": 50,
+          "grade": "L",
+          "source": "CAB lab practice: >50% redo; vendor CUT&RUN guidance <20%."
+        },
+        "cutrun_histone": {
+          "warn": 30,
+          "fail": 50,
+          "grade": "L",
+          "source": "As cutrun_tf."
+        },
+        "cutrun_control": {
+          "warn": 30,
+          "fail": 50,
+          "grade": "L",
+          "source": "As cutrun_tf."
+        },
+        "cuttag_tf": {
+          "warn": 50,
+          "fail": 80,
+          "grade": "V",
+          "source": "CUT&Tag duplicates are partly genuine Tn5 re-cutting at accessible sites and are higher for low-abundance targets (vendor guidance 50-70% for H3K4me3); capped at WARN."
+        },
+        "cuttag_histone": {
+          "warn": 50,
+          "fail": 80,
+          "grade": "V",
+          "source": "As cuttag_tf."
+        },
+        "cuttag_control": {
+          "warn": 50,
+          "fail": 80,
+          "grade": "V",
+          "source": "As cuttag_tf."
+        },
+        "atac": {
+          "warn": 30,
+          "fail": 50,
+          "grade": "L",
+          "source": "Lab heuristic; ENCODE uses NRF/PBC rather than a duplicate percentage for ATAC."
+        },
+        "chip_tf_broad": {
+          "warn": 30,
+          "fail": 50,
+          "grade": "L",
+          "source": "As chip_tf."
+        }
+      },
+      "message": "{value:.1f}% duplicates (reference {limit:g}%).",
+      "remedy": "High duplication with low depth means low library complexity: re-prepare the library with more input. Do not simply sequence deeper.",
+      "axis": [
+        0,
+        100
+      ]
+    },
+    {
+      "id": "nrf",
+      "appliesTo": [
+        "chip_tf",
+        "chip_histone_narrow",
+        "chip_histone_broad",
+        "chip_control",
+        "atac",
+        "chip_tf_broad"
+      ],
+      "title": "Non-redundant fraction (NRF)",
+      "metric": "nrf",
+      "direction": "min",
+      "severity": "major",
+      "core": false,
+      "perAssay": {
+        "default": {
+          "warn": 0.9,
+          "fail": 0.5,
+          "grade": "A",
+          "source": "ENCODE current standard NRF > 0.9; legacy ENCODE tiers treat <0.5 as severe bottlenecking."
+        }
+      },
+      "message": "NRF {value:.2f} (reference {limit:g}).",
+      "remedy": "Library complexity is limited; see duplication remedy.",
+      "axis": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "pbc1",
+      "appliesTo": [
+        "chip_tf",
+        "chip_histone_narrow",
+        "chip_histone_broad",
+        "chip_control",
+        "atac",
+        "chip_tf_broad"
+      ],
+      "title": "PCR bottlenecking coefficient 1 (PBC1)",
+      "metric": "pbc1",
+      "direction": "min",
+      "severity": "major",
+      "core": false,
+      "perAssay": {
+        "default": {
+          "warn": 0.9,
+          "fail": 0.5,
+          "grade": "A",
+          "source": "ENCODE current standard PBC1 > 0.9; legacy tiers: <0.5 severe, 0.5-0.8 moderate, 0.8-0.9 mild bottlenecking."
+        }
+      },
+      "message": "PBC1 {value:.2f} (reference {limit:g}).",
+      "remedy": "See duplication remedy.",
+      "axis": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "pbc2",
+      "appliesTo": [
+        "chip_tf",
+        "chip_histone_narrow",
+        "chip_histone_broad",
+        "chip_control",
+        "atac",
+        "chip_tf_broad"
+      ],
+      "title": "PCR bottlenecking coefficient 2 (PBC2)",
+      "metric": "pbc2",
+      "direction": "min",
+      "severity": "minor",
+      "core": false,
+      "perAssay": {
+        "default": {
+          "warn": 10,
+          "fail": 1,
+          "grade": "A",
+          "source": "ENCODE current ChIP-seq standard PBC2 > 10; legacy tiers <1 severe."
+        },
+        "atac": {
+          "warn": 3,
+          "fail": 1,
+          "grade": "A",
+          "source": "ENCODE ATAC-seq standard PBC2 > 3."
+        }
+      },
+      "message": "PBC2 {value:.2f} (reference {limit:g}).",
+      "remedy": "See duplication remedy.",
+      "axis": [
+        0,
+        30
+      ]
+    },
+    {
+      "id": "crosscorr",
+      "title": "Strand cross-correlation (NSC / RSC)",
+      "metric": "rsc",
+      "secondaryMetric": "nsc",
+      "direction": "min",
+      "severity": "minor",
+      "core": false,
+      "perAssay": {
+        "chip_tf": {
+          "warn": 0.8,
+          "fail": 0.25,
+          "secondaryWarn": 1.05,
+          "grade": "B",
+          "source": "Landt 2012 Genome Res: replicates with NSC < 1.05 or RSC < 0.8 are repeated or flagged. Kharchenko 2008 defined the metrics. Designed for sharp TF peaks."
+        },
+        "chip_histone_narrow": {
+          "warn": 0.8,
+          "fail": 0.25,
+          "secondaryWarn": 1.05,
+          "grade": "B",
+          "source": "As chip_tf; applies to narrow marks only."
+        }
+      },
+      "notApplicable": {
+        "chip_histone_broad": "NSC/RSC are tuned for sharp peaks and are expected to be flat for broad marks even in good libraries (Landt 2012); not used.",
+        "chip_control": "Controls are not expected to show a fragment-length cross-correlation peak.",
+        "cutrun_tf": "Cross-correlation is not a validated QC for CUT&RUN.",
+        "cutrun_histone": "Cross-correlation is not a validated QC for CUT&RUN.",
+        "cutrun_control": "Not applicable.",
+        "cuttag_tf": "Cross-correlation is not a validated QC for CUT&Tag.",
+        "cuttag_histone": "Cross-correlation is not a validated QC for CUT&Tag.",
+        "cuttag_control": "Not applicable.",
+        "atac": "Not applicable to ATAC-seq.",
+        "chip_tf_broad": "NSC/RSC are tuned for sharp peaks; a protein that binds broad domains (for example ATRX) gives a flat cross-correlation even in a good library, as broad histone marks do (Landt 2012); not used."
+      },
+      "message": "RSC {value:.2f} (reference {limit:g}); NSC {secondary}.",
+      "remedy": "Low RSC with a visible peak profile in the browser can still be a usable library; low RSC with few peaks points to weak enrichment (antibody, crosslinking, input amount).",
+      "axis": [
+        0,
+        5
+      ]
+    },
+    {
+      "id": "frip",
+      "title": "Fraction of reads in peaks (FRiP)",
+      "metric": "frip",
+      "direction": "min",
+      "severity": "major",
+      "core": false,
+      "enrichmentEvidence": true,
+      "perAssay": {
+        "chip_tf": {
+          "warn": 0.01,
+          "grade": "L",
+          "source": "No ENCODE threshold exists (ENCODE TF page: FRiP is 'calculated without defined thresholds'); 1% is a community rule of thumb and depends on the peak caller and its settings."
+        },
+        "chip_histone_narrow": {
+          "warn": 0.05,
+          "grade": "L",
+          "source": "No ENCODE threshold; 5% is a community rule of thumb."
+        },
+        "chip_histone_broad": {
+          "warn": 0.05,
+          "grade": "L",
+          "source": "No ENCODE threshold; 5% is a community rule of thumb. Broad calls on weak signal can still give low FRiP."
+        },
+        "cutrun_tf": {
+          "warn": 0.05,
+          "grade": "V",
+          "source": "Community guidance varies (5-15%); capped at WARN."
+        },
+        "cutrun_histone": {
+          "warn": 0.05,
+          "grade": "V",
+          "source": "As cutrun_tf."
+        },
+        "cuttag_tf": {
+          "warn": 0.05,
+          "grade": "V",
+          "source": "As cutrun_tf."
+        },
+        "cuttag_histone": {
+          "warn": 0.05,
+          "grade": "V",
+          "source": "As cutrun_tf."
+        },
+        "atac": {
+          "warn": 0.3,
+          "fail": 0.2,
+          "grade": "A",
+          "source": "ENCODE ATAC-seq: FRiP > 0.3 ideal, > 0.2 acceptable."
+        },
+        "chip_tf_broad": {
+          "warn": 0.05,
+          "grade": "L",
+          "source": "As chip_histone_broad: broad calls on a broad-binding protein; no ENCODE threshold, 5% is a community rule of thumb."
+        }
+      },
+      "message": "FRiP {value:.3f} (reference {limit:g}); computed on {context}.",
+      "remedy": "FRiP depends on the peak caller and parameters. Compare with the other samples of the same target before concluding the IP failed.",
+      "axis": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "id": "peaks",
+      "title": "Number of called peaks",
+      "metric": "peaks_primary",
+      "direction": "min",
+      "severity": "major",
+      "core": false,
+      "enrichmentEvidence": true,
+      "perAssay": {
+        "chip_tf": {
+          "warn": 1000,
+          "fail": 300,
+          "grade": "L",
+          "source": "CAB lab replicate-validation practice: samples below ~1k peaks were flagged against the first quartile (Q1) of a per-antigen peak-count reference (BRD4 Q1 about 1.4k, INO80 about 0.7k). Replace with --expectedPeakCounts for the specific antigen when available."
+        },
+        "chip_histone_narrow": {
+          "warn": 1000,
+          "fail": 300,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "chip_histone_broad": {
+          "warn": 1000,
+          "fail": 300,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "cutrun_tf": {
+          "warn": 500,
+          "fail": 150,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). Lab heuristic; TFs in specific cell types may legitimately have few peaks (CAB lab practice)."
+        },
+        "cutrun_histone": {
+          "warn": 1000,
+          "fail": 300,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As chip_tf."
+        },
+        "cuttag_tf": {
+          "warn": 500,
+          "fail": 150,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As cutrun_tf."
+        },
+        "cuttag_histone": {
+          "warn": 1000,
+          "fail": 300,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As chip_tf."
+        },
+        "atac": {
+          "warn": 50000,
+          "grade": "L",
+          "source": "Soft per-sample reference only. ENCODE ATAC-seq counts peaks for the replicated (>150k ideal, >100k acceptable) and IDR (>70k ideal, >50k acceptable) peak files of human cell lines; per-sample calls are a different object and other genomes or cell populations legitimately have fewer, so this is a lab heuristic, not the ENCODE standard."
+        },
+        "chip_tf_broad": {
+          "warn": 1000,
+          "fail": 300,
+          "grade": "L",
+          "source": "As chip_tf."
+        }
+      },
+      "message": "{value:,.0f} peaks called (reference {limit:,.0f}).",
+      "remedy": "Few peaks can mean a failed IP, shallow depth, or a genuinely restricted target. Check known target loci in the browser before concluding.",
+      "axis": [
+        0,
+        50000
+      ]
+    },
+    {
+      "id": "peak_mode",
+      "title": "Peak calling mode matches the target (broad or narrow)",
+      "metric": "peak_mode_match",
+      "direction": "min",
+      "severity": "major",
+      "core": false,
+      "notApplicable": {
+        "chip_control": "control sample: the peak mode is not a question for an input or IgG",
+        "cutrun_control": "control sample: the peak mode is not a question for an input or IgG",
+        "cuttag_control": "control sample: the peak mode is not a question for an input or IgG"
+      },
+      "perAssay": {
+        "default": {
+          "warn": 0.5,
+          "fail": 0.5,
+          "grade": "L",
+          "source": "Lab rule: broad targets (knownBroadPeakTargets.txt) are called in broad mode, mixed targets (knownMixedPeakTargets.txt) in either mode, every other target in narrow mode. Not an ENCODE threshold; ENCODE histone pipelines likewise call broad marks as broad domains."
+        }
+      },
+      "message": "The primary peak set is {observed} but this target calls for {expected} peaks.",
+      "remedy": "Re-call the peaks in the expected mode (MACS2 --broad for broad targets) and compare counts and coverage. A narrow set for a broad target gives misleading peak counts, FRiP and replicate overlap. If the target is actually sharp, correct the lists or set peak_mode in the sample sheet.",
+      "axis": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "peak_modes",
+      "title": "Peak-calling modes called cover the target's expected mode(s)",
+      "metric": "peak_modes_match",
+      "direction": "min",
+      "severity": "minor",
+      "core": false,
+      "notApplicable": {
+        "chip_control": "control sample: the peak mode is not a question for an input or IgG",
+        "cutrun_control": "control sample: the peak mode is not a question for an input or IgG",
+        "cuttag_control": "control sample: the peak mode is not a question for an input or IgG"
+      },
+      "axis": [
+        0,
+        1
+      ],
+      "perAssay": {
+        "default": {
+          "warn": 1.0,
+          "grade": "L",
+          "source": "CAB lab practice: the CAB peak-calling pipeline calls broad and narrow peaks, with and without control, for targets in knownMixedPeakTargets.txt, broad peaks for knownBroadPeakTargets.txt and narrow peaks for every other target. Peak files of an expected mode that are absent usually mean that calling step failed, was skipped, or the target class in the sample sheet is wrong. Lists: assets/knownBroadPeakTargets.txt and knownMixedPeakTargets.txt (copied from sjcab_std_peakqc/data)."
+        }
+      },
+      "message": "Expected {expected} peak calls; called {called}; missing {missing} ({value:.0%} of the expected mode(s) present).",
+      "remedy": "Run the missing peak-calling mode (mixed targets are called broad and narrow, broad targets broad) or correct the target in the sample sheet."
+    },
+    {
+      "id": "peak_clustering",
+      "title": "Narrow calls cluster inside broad domains",
+      "metric": "narrow_cluster_frac3",
+      "direction": "max",
+      "severity": "major",
+      "core": false,
+      "requiresColumn": {
+        "column": "narrow_cluster_frac3",
+        "notEmpty": true
+      },
+      "notApplicable": {
+        "chip_control": "control sample: the peak mode is not a question for an input or IgG",
+        "cutrun_control": "control sample: the peak mode is not a question for an input or IgG",
+        "cuttag_control": "control sample: the peak mode is not a question for an input or IgG"
+      },
+      "perAssay": {
+        "default": {
+          "warn": 0.5,
+          "grade": "L",
+          "source": "Provisional lab heuristic from the H3K36me3 case: narrow calls with a control tile a broad domain and form clusters (gap 1 kb). Calibrate on broad-mode reruns before relying on the value."
+        }
+      },
+      "message": "{value:.0%} of the narrow peaks lie in clusters of three or more peaks (1 kb gap), the pattern of narrow calls tiling a broad domain.",
+      "remedy": "Re-call the target in broad mode; a broad domain called as one region removes the cluster pattern. Use the narrow set only after checking it against the broad set.",
+      "axis": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "peaks_control",
+      "title": "Peaks called in a control sample",
+      "metric": "peaks_primary",
+      "direction": "max",
+      "severity": "major",
+      "core": false,
+      "perAssay": {
+        "chip_control": {
+          "warn": 500,
+          "fail": 1000,
+          "grade": "L",
+          "source": "CAB lab practice: more than ~1000 peaks without control in an input/IgG means visible enrichment (redo); fewer than ~500 is not an issue because something is always called."
+        },
+        "cutrun_control": {
+          "warn": 500,
+          "fail": 1000,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As chip_control."
+        },
+        "cuttag_control": {
+          "warn": 500,
+          "fail": 1000,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As chip_control."
+        }
+      },
+      "message": "{value:,.0f} peaks called in a control (reference {limit:,.0f}); a clean control has few.",
+      "remedy": "A control with real enrichment is a poor background model; do not use it for control-paired peak calling and consider repeating it.",
+      "axis": [
+        0,
+        3000
+      ]
+    },
+    {
+      "id": "no_peaks",
+      "title": "No peaks called at all",
+      "metric": "peaks_any",
+      "direction": "min",
+      "severity": "critical",
+      "core": false,
+      "enrichmentEvidence": true,
+      "perAssay": {
+        "chip_tf": {
+          "warn": 1,
+          "fail": 1,
+          "grade": "L",
+          "source": "CAB lab practice: no peaks with or without control means a calling problem or a failed IP; check manually."
+        },
+        "chip_histone_narrow": {
+          "warn": 1,
+          "fail": 1,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "chip_histone_broad": {
+          "warn": 1,
+          "fail": 1,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "cutrun_tf": {
+          "warn": 1,
+          "fail": 1,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As chip_tf."
+        },
+        "cutrun_histone": {
+          "warn": 1,
+          "fail": 1,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As chip_tf."
+        },
+        "cuttag_tf": {
+          "warn": 1,
+          "fail": 1,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As chip_tf."
+        },
+        "cuttag_histone": {
+          "warn": 1,
+          "fail": 1,
+          "grade": "L",
+          "source": "CAB lab practice: graded L so the fail line fails the sample (was V, capped at WARN). As chip_tf."
+        },
+        "atac": {
+          "warn": 1,
+          "fail": 1,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "chip_tf_broad": {
+          "warn": 1,
+          "fail": 1,
+          "grade": "L",
+          "source": "As chip_tf."
+        }
+      },
+      "message": "No peaks were found in any peak file for this sample.",
+      "remedy": "Distinguish a missing/failed peak-calling step from a genuinely empty result before judging the library.",
+      "axis": [
+        0,
+        5
+      ]
+    },
+    {
+      "id": "fragment_length",
+      "title": "Estimated fragment length",
+      "metric": "frag_len",
+      "direction": "range",
+      "severity": "minor",
+      "core": false,
+      "perAssay": {
+        "chip_tf": {
+          "low": 80,
+          "high": 500,
+          "grade": "L",
+          "source": "Typical sonicated ChIP fragments are 150-400 bp; SPP estimates outside 80-500 bp are usually artefacts of weak enrichment."
+        },
+        "chip_histone_narrow": {
+          "low": 80,
+          "high": 500,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "chip_tf_broad": {
+          "low": 80,
+          "high": 500,
+          "grade": "L",
+          "source": "As chip_tf."
+        }
+      },
+      "message": "Estimated fragment length {value:.0f} bp is outside {low:g}-{high:g} bp.",
+      "remedy": "An implausible SPP fragment length usually accompanies low NSC/RSC; treat as supporting evidence only.",
+      "axis": [
+        0,
+        600
+      ]
+    },
+    {
+      "id": "tss_enrichment",
+      "title": "TSS enrichment",
+      "metric": "tss_enrichment",
+      "direction": "min",
+      "severity": "major",
+      "core": false,
+      "enrichmentEvidence": true,
+      "perGenome": {
+        "hg19": {
+          "fail": 6,
+          "warn": 10,
+          "grade": "A",
+          "source": "ENCODE ATAC-seq (hg19 RefSeq): <6 concerning, 6-10 acceptable, >10 ideal."
+        },
+        "hg38": {
+          "fail": 5,
+          "warn": 7,
+          "grade": "A",
+          "source": "ENCODE ATAC-seq (GRCh38 RefSeq): <5 concerning, 5-7 acceptable, >7 ideal."
+        },
+        "mm9": {
+          "fail": 5,
+          "warn": 7,
+          "grade": "A",
+          "source": "ENCODE ATAC-seq (mm9 GENCODE): <5 concerning, 5-7 acceptable, >7 ideal."
+        },
+        "mm10": {
+          "fail": 10,
+          "warn": 15,
+          "grade": "A",
+          "source": "ENCODE ATAC-seq (mm10 RefSeq): <10 concerning, 10-15 acceptable, >15 ideal."
+        }
+      },
+      "appliesTo": [
+        "atac"
+      ],
+      "message": "TSS enrichment {value:.2f} (acceptable >= {fail:g}, ideal >= {warn:g}).",
+      "remedy": "Low TSS enrichment indicates high background or poor nuclei quality.",
+      "axis": [
+        0,
+        25
+      ]
+    },
+    {
+      "id": "mito",
+      "title": "Mitochondrial read fraction (non-duplicate reads)",
+      "metric": "mito_nondup_pct",
+      "direction": "max",
+      "severity": "minor",
+      "core": false,
+      "perAssay": {
+        "atac": {
+          "warn": 20,
+          "grade": "V",
+          "source": "Vendor and community practice: >20% mtDNA suggests tagmentation bias or poor sample prep. Applied to the non-duplicate fraction (chrM_NonDupMapped / NonDupMapped) because chrM reads are 75-96% duplicates and inflate the raw share; the reference value itself does not state its duplicate handling."
+        },
+        "cuttag_tf": {
+          "warn": 20,
+          "grade": "V",
+          "source": "As atac."
+        },
+        "cuttag_histone": {
+          "warn": 20,
+          "grade": "V",
+          "source": "As atac."
+        }
+      },
+      "message": "{value:.1f}% of non-duplicate mapped reads are mitochondrial (reference {limit:g}%).",
+      "remedy": "Reduces usable depth; consider a mitochondrial-depleting protocol.",
+      "axis": [
+        0,
+        60
+      ]
+    },
+    {
+      "id": "mito_raw",
+      "title": "Mitochondrial share of all mapped reads (informational)",
+      "metric": "mito_pct",
+      "direction": "max",
+      "severity": "minor",
+      "core": false,
+      "perAssay": {
+        "atac": {
+          "warn": 20,
+          "grade": "I",
+          "source": "Raw share including duplicates; informational because duplicated chrM reads inflate it. The verdict uses the non-duplicate fraction (rule 'mito')."
+        },
+        "cuttag_tf": {
+          "warn": 20,
+          "grade": "I",
+          "source": "As atac."
+        },
+        "cuttag_histone": {
+          "warn": 20,
+          "grade": "I",
+          "source": "As atac."
+        }
+      },
+      "message": "{value:.1f}% of all mapped reads (duplicates included) are mitochondrial; informational, the verdict uses the non-duplicate fraction.",
+      "remedy": "Compare with the non-duplicate fraction; a large gap means the chrM reads are almost all duplicates.",
+      "axis": [
+        0,
+        60
+      ]
+    },
+    {
+      "id": "signal_concentration",
+      "title": "IP signal concentration relative to control",
+      "metric": "gini_delta_vs_control",
+      "direction": "min",
+      "severity": "major",
+      "core": false,
+      "enrichmentEvidence": true,
+      "perAssay": {
+        "chip_tf": {
+          "warn": 0.0,
+          "grade": "L",
+          "source": "A real IP concentrates signal in fewer bins than its input/IgG. Gini of binned bigWig signal (IP minus control) below 0 means no more concentrated than background. Needs bigWigs and a control in the dataset."
+        },
+        "chip_histone_narrow": {
+          "warn": 0.0,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "chip_histone_broad": {
+          "warn": 0.0,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "cutrun_tf": {
+          "warn": 0.0,
+          "grade": "L",
+          "source": "As chip_tf, with IgG as the control."
+        },
+        "cutrun_histone": {
+          "warn": 0.0,
+          "grade": "L",
+          "source": "As chip_tf."
+        },
+        "cuttag_tf": {
+          "warn": 0.0,
+          "grade": "V",
+          "source": "As chip_tf."
+        },
+        "cuttag_histone": {
+          "warn": 0.0,
+          "grade": "V",
+          "source": "As chip_tf."
+        },
+        "chip_tf_broad": {
+          "warn": 0.0,
+          "grade": "L",
+          "source": "As chip_tf."
+        }
+      },
+      "message": "Signal Gini is {value:+.3f} relative to the control: the IP is not more concentrated than background.",
+      "remedy": "This is the signature of a failed or very weak IP; verify at positive-control loci in a browser.",
+      "axis": [
+        -0.2,
+        0.6
+      ]
+    }
+  ],
+  "expectedPeakCounts": {
+    "warnBelow": "q1",
+    "failBelowFractionOfQ1": 0.33,
+    "grade": "L",
+    "source": "When --expectedPeakCounts supplies an antigen-specific Q1 (for example quartiles of peak counts of published data sets for that antigen), the generic floor is replaced by WARN below Q1 and FAIL below a third of Q1."
+  },
+  "groupRules": {
+    "withinGroupOutlier": {
+      "minGroupSize": 3,
+      "madZ": 3.5,
+      "metrics": [
+        "log10_usable_fragments",
+        "log10_peaks_primary",
+        "frip",
+        "gini",
+        "sip"
+      ],
+      "grade": "L"
+    },
+    "pairFoldDifference": {
+      "peaks": 3.0,
+      "depth": 2.0,
+      "grade": "L"
+    },
+    "systematicFraction": 0.75,
+    "controlDependentCalls": {
+      "ratioLow": 0.2,
+      "ratioHigh": 5.0,
+      "grade": "L",
+      "source": "Provisional lab heuristic: for a broad target, a control-paired call set differing from the no-control set by more than 5-fold (or less than 1/5) is reported as an INFO note with a broad-mode re-call suggestion; it does not change the verdict."
+    }
+  },
+  "replicates": {
+    "binSizeDefault": {
+      "chip_tf": 500,
+      "chip_tf_broad": 5000,
+      "chip_histone_narrow": 1500,
+      "chip_histone_broad": 5000,
+      "cutrun_tf": 500,
+      "cutrun_histone": 1500,
+      "cuttag_tf": 500,
+      "cuttag_histone": 1500,
+      "atac": 500,
+      "default": 1500
+    },
+    "minNonzeroFraction": 0.1,
+    "minNonzeroNote": "Bin-level correlation is uninformative when most bins carry no signal (sampling noise dominates). Below this median fraction of non-zero bins the Spearman band of that bin set is set to NA, never to LOW. Reference values: ChIP-seq 0.95-0.99, CUT&RUN (30M fragments) 0.71-0.87, a 0.4M-read ATAC test set ~0.00.",
+    "minPeakBins": 200,
+    "outlierDelta": 0.2,
+    "outlierFailBelow": 0.25,
+    "outlierFailNote": "An outlier whose mean Spearman to its peers is below this value (primary bin set) is a FAIL rather than a WARN; the lab-excluded BRD4 samples sat at 0.09-0.22.",
+    "outlierDeltaNote": "Leave-one-out rule (three or more replicates): a replicate is an outlier when its mean Spearman to its peers is at least this much below the median pairwise Spearman of the other replicates. Lab heuristic.",
+    "primaryBinSet": "best_of_both",
+    "primaryBinSetNote": "The verdict uses the better band of genome-wide and peak-overlapping-bin Spearman. Genome-wide values were calibrated on the lab's deepTools ChIP-seq validations; they are depressed for sparse-background assays, so peak-bin values can lift a group, but a group is only DISCORDANT when replicates disagree in both views.",
+    "spearmanBands": {
+      "high": 0.7,
+      "moderate": 0.4,
+      "grade": "L",
+      "source": "Calibrated on CAB lab replicate validations (genome-wide, 1500-bp bins, deepTools): pairs the lab accepted lie at Spearman 0.43-0.74 (BRD4 ChIP-seq across batches 0.46-0.74, DHX9 0.58, H3K27me3 0.73); samples excluded for extremely low correlation lie at 0.09-0.22. HIGH >= 0.7, MODERATE 0.4-0.7 (usable, typical of cross-batch ChIP), LOW < 0.4. ENCODE sets no bigWig-correlation standard."
+    },
+    "peakOverlapBands": {
+      "high": 0.6,
+      "moderate": 0.3,
+      "grade": "L",
+      "source": "Matched-N top-peak overlap fraction. Not an IDR; see limitations."
+    },
+    "relativeTest": "A replicate pair must correlate better with each other than with non-replicate samples of the same target (other conditions) and clearly better than IP-versus-control.",
+    "rescue": {
+      "ratioMax": 2.0,
+      "grade": "A",
+      "source": "ENCODE IDR rescue and self-consistency ratios must both be < 2; requires pseudoreplicates from BAMs and is not computed here (handoff to reproducible-peaks)."
+    }
+  },
+  "context": {
+    "expectedFractionMin": 0.5,
+    "enrichmentFoldMin": 1.5,
+    "depletedFractionMax": 0.25,
+    "perClass": {
+      "histone_broad": {
+        "expectedFractionMin": 0.2,
+        "enrichmentFoldMin": 2.0,
+        "depletedFractionMax": 0.4
+      },
+      "histone_mixed": {
+        "expectedFractionMin": 0.2,
+        "enrichmentFoldMin": 2.0,
+        "depletedFractionMax": 0.4
+      }
+    },
+    "grade": "L",
+    "source": "CAB lab replicate-validation practice: peaks annotated to the ChromHMM states of a cell-type-matched Roadmap model are compared with the expected geography of the target. Limits calibrated on GM12878 (Roadmap E116, hg38): accepted BRD4 samples had 0.71-0.83 of peaks in promoter/enhancer states and 0.08-0.16 in repressed/quiescent states, the lab-excluded ones <=0.20 and >=0.63; deep, high-quality broad-mark ChIP-seq (H3K27me3, H3K36me3, H3K4me1, H4K20me3, H3K79me2) spans 0.25-0.74 and 0.02-0.31, so broad marks use looser limits because largest-overlap assignment of wide domains is imprecise."
+  }
+}

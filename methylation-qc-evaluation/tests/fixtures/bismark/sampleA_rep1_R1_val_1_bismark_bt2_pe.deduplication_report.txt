@@ -1,0 +1,7 @@
+
+Total number of alignments analysed in sampleA_rep1_R1_val_1_bismark_bt2_pe.bam:	32800000
+Total number duplicated alignments removed:	3280000 (10.00%)
+Duplicated alignments were found at:	3000000 different position(s)
+
+Total count of deduplicated leftover sequences: 29520000 (90.00% of total)
+

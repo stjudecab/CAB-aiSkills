@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0",
+  "name": "batch-effect-correction",
+  "version": "0.3.0",
+  "generatedBy": "skill-forge",
+  "generatedByVersion": "0.2.0",
+  "commandExecutionExpected": true,
+  "runtimeRecordSchemaVersion": "1.0",
+  "requiredRunArtifacts": [
+    "agent_request.txt",
+    "agent_workflow.md",
+    "commands.sh",
+    "logs/commands.log",
+    "logs/commands.jsonl",
+    "logs/parameters.jsonl",
+    "run_manifest.json",
+    "run_manifest.md",
+    "run_metadata.json",
+    "run_summary.json",
+    "run_summary.md"
+  ],
+  "runtimeEnvironment": {
+    "manager": "conda",
+    "spec": "environment.yml",
+    "cache": "~/.cache/cursor-skills/batch-effect-correction/conda-env/",
+    "python": "3.11",
+    "channels": ["conda-forge", "bioconda"],
+    "condaDependencies": ["python=3.11", "pandas", "numpy", "patsy", "pytest", "r-base>=4.4", "r-optparse", "bioconductor-sva>=3.50", "bioconductor-limma>=3.58", "pip"],
+    "pipDependencies": ["inmoose==0.9.1"],
+    "systemDependencies": [],
+    "externalArtifacts": [],
+    "containerImage": null,
+    "lockStrategy": "spec-hash",
+    "verified": true,
+    "notes": [
+      "Built with mamba on Linux x86_64 on 2026-12-14 (R 4.5.3, sva 3.58.0, limma 3.66.0, InMoose 0.9.1); not yet verified on macOS.",
+      "Python-only alternative: requirements.txt in a user-managed venv (no R backend)."
+    ]
+  },
+  "dependencies": []
+}

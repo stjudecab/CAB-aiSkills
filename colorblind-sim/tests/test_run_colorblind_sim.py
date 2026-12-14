@@ -99,3 +99,13 @@ def testSmokeFastMode(tmp_path: Path) -> None:
     outfile = Path(str(prefix) + ".png")
     assert outfile.is_file()
     assert outfile.stat().st_size > 0
+
+
+def test_entry_point_and_bootstrap_parse_on_python36():
+    """The entry point and skill_env must stay parseable by old host Pythons."""
+    import ast
+
+    for name in ("run_colorblind_sim.py", "skill_env.py"):
+        source = (SCRIPTS / name).read_text()
+        ast.parse(source, filename=name, feature_version=(3, 6))
+        assert "from __future__ import annotations" not in source

@@ -1,0 +1,27 @@
+{
+  "name": "motif-seqkit-locate",
+  "version": "0.2.0",
+  "generatedBy": "skill-forge",
+  "packaging": "std",
+  "commandExecutionExpected": true,
+  "dependencies": [
+    {"name": "seqkit", "kind": "public_tool", "environmentPackage": "seqkit", "versionConstraint": ">=2.3", "required": true, "install": "conda install -c bioconda seqkit (via scripts/ensure_env.sh)"},
+    {"name": "bedtools", "kind": "public_tool", "environmentPackage": "bedtools", "versionConstraint": ">=2.30", "required": true, "install": "conda install -c bioconda bedtools (via scripts/ensure_env.sh)", "notes": "Used for --merge and --sortTool bedtools."},
+    {"name": "motif-locate", "kind": "custom_standalone", "bundlePath": "scripts/motif_locate.py", "required": true}
+  ],
+  "runtimeEnvironment": {
+    "manager": "conda",
+    "spec": "environment.yml",
+    "cache": "~/.cache/cursor-skills/motif-seqkit-locate/conda-env/",
+    "python": ">=3.10",
+    "verified": true,
+    "notes": ["Built with mamba on Linux x86_64 on 2026-12-14 (seqkit 2.14.0, bedtools 2.31.1); not yet verified on macOS."]
+  },
+  "requiredRunArtifacts": [
+    "agent_request.txt",
+    "agent_workflow.md",
+    "logs/commands.log",
+    "logs/motif_locate.log",
+    "run_metadata.json"
+  ]
+}

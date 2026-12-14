@@ -1,0 +1,25 @@
+{
+  "hintMode": "lr",
+  "cells": {
+    "s_inputs": [
+      0,
+      0
+    ],
+    "s_species": [
+      1,
+      0
+    ],
+    "s_pre": [
+      2,
+      0
+    ],
+    "s_down": [
+      2,
+      1
+    ],
+    "s_delivery": [
+      0,
+      2
+    ]
+  }
+}

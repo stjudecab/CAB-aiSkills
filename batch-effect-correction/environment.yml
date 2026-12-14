@@ -1,0 +1,25 @@
+# Canonical environment for the batch-effect-correction skill (both backends).
+# Created once and reused by scripts/ensure_env.sh under
+#   ~/.cache/cursor-skills/batch-effect-correction/conda-env/
+# Rebuild: bash scripts/ensure_env.sh --force-rebuild
+# Python-only alternative (no R backend): requirements.txt in a venv you manage.
+name: batch-effect-correction
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  # Python backend (scripts/batch_correct.py)
+  - python=3.11        # InMoose ships compiled wheels for a limited CPython range; 3.11 is the validated interpreter
+  - pandas
+  - numpy
+  - patsy
+  - pytest           # bundled test suite runs inside the skill environment
+  # R backend (scripts/batch_correct.R; Bioconductor reference implementation)
+  - r-base>=4.4
+  - r-optparse
+  - bioconductor-sva>=3.50   # floor required: unconstrained solves picked a 2015 sva 3.18 build (no ComBat_seq, fails on R>=4)
+  - bioconductor-limma>=3.58
+  - pip
+  - pip:
+      - inmoose==0.9.1 # pycombat_norm/pycombat_seq; pinned because the pycombat_seq signature changed across releases (group/full_mod -> covar_mod)

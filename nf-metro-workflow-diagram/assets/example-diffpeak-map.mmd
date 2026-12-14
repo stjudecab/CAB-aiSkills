@@ -1,0 +1,137 @@
+%%metro title: Example differential-peak workflow
+%%metro style: nfcore
+%%metro line_order: span
+%%metro line: core | Core differential | #2db572
+%%metro line: bam | BAM to extBED | #3b82f6
+%%metro line: deeptools | deepTools heatmaps | #f59e0b
+%%metro line: motif | Motif enrichment | #a855f7
+%%metro line: gsea | GSEA | #ef4444
+%%metro legend: bl
+%%metro grid: s_config,s_peaks | 0,0
+%%metro grid: s_counts | 1,0
+%%metro grid: s_diff | 2,0
+%%metro grid: s_viz | 3,0
+%%metro grid: s_downstream | 2,2
+%%metro grid: s_prep | 3,1
+%%metro grid: s_delivery | 3,2
+%%metro grid: s_bam | 0,2
+
+graph LR
+    subgraph s_config [Config and setup]
+        parse([Parse config])
+        setup([Setup workdir])
+        parse -->|core| setup
+    end
+    subgraph s_peaks [Peak sets]
+        %%metro exit: right | core
+        detect([Detect peaks])
+        repro([Prepare input])
+        compile([Compile peaks])
+        merge([Merge peaks])
+        detect -->|core| repro
+        repro -->|core| compile
+        compile -->|core| merge
+    end
+    subgraph s_bam [BAM conversion]
+        %%metro exit: right | bam
+        dext([Detect extBED])
+        bprep([Prepare BAM])
+        bval([Validate extBED])
+        b2e([BAM to extBED])
+        dext -->|bam| bprep
+        bprep -->|bam| bval
+        bval -->|bam| b2e
+    end
+    subgraph s_counts [Counts and normalization]
+        %%metro entry: left | core, bam
+        %%metro exit: right | core
+        levels([Level samples])
+        id2lab([Rename IDs])
+        count([Count reads])
+        mcounts([Merge counts])
+        norm([Normalize])
+        levels -->|core| count
+        id2lab -->|core| mcounts
+        count -->|core| mcounts
+        mcounts -->|core| norm
+    end
+    subgraph s_diff [Differential analysis]
+        %%metro entry: left | core
+        %%metro exit: right | core
+        %%metro exit: bottom | deeptools, motif, gsea
+        dinput([Diff input])
+        rundiff([Run diff])
+        annref([Annot. reference])
+        annot([Annotate stats])
+        dinput -->|core| rundiff
+        rundiff -->|core| annref
+        annref -->|core| annot
+    end
+    subgraph s_viz [Visualization]
+        %%metro entry: left | core
+        %%metro exit: bottom | core
+        colors([Group colors])
+        lpca([Level PCA])
+        cpca([Contrast PCA])
+        cplots([Contrast plots])
+        colors -->|core| lpca
+        lpca -->|core| cpca
+        cpca -->|core| cplots
+    end
+    subgraph s_downstream [Downstream analyses]
+        %%metro entry: top | deeptools, motif, gsea
+        %%metro exit: right | deeptools, motif, gsea
+        dsfork[ ]
+        dtsetup([deepTools setup])
+        dtjobs([Contrast jobs])
+        dtheat([Heatmaps])
+        dtcoll([Collate])
+        msetup([Motif setup])
+        mjobs([Motif jobs])
+        mrun([Motif batch])
+        massem([Assemble])
+        gsetup([GSEA setup])
+        grank([Rank])
+        grun([Run GSEA])
+        gstat([Status])
+        dsfork -->|deeptools| dtsetup
+        dtsetup -->|deeptools| dtjobs
+        dtjobs -->|deeptools| dtheat
+        dtheat -->|deeptools| dtcoll
+        dsfork -->|motif| msetup
+        msetup -->|motif| mjobs
+        mjobs -->|motif| mrun
+        mrun -->|motif| massem
+        dsfork -->|gsea| gsetup
+        gsetup -->|gsea| grank
+        grank -->|gsea| grun
+        grun -->|gsea| gstat
+    end
+    subgraph s_prep [Delivery preparation]
+        %%metro entry: top | core
+        %%metro exit: bottom | core
+        env([Environment])
+        meta([Sample sheet])
+        rassets([Report assets])
+        env -->|core| meta
+        meta -->|core| rassets
+    end
+    subgraph s_delivery [Delivery and report]
+        %%metro entry: top | core
+        %%metro entry: left | deeptools, motif, gsea
+        deliv([Prepare delivery])
+        final([Final report])
+        deliv -->|core, deeptools, motif, gsea| final
+    end
+
+    setup -->|core| detect
+    merge -->|core| count
+    b2e -->|bam| count
+    norm -->|core| dinput
+    annot -->|core| colors
+    annot -->|deeptools, motif, gsea| dsfork
+    cplots -->|core| env
+    rassets -->|core| deliv
+    dtcoll -->|deeptools| deliv
+    massem -->|motif| deliv
+    gstat -->|gsea| deliv

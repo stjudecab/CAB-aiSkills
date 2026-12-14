@@ -1,0 +1,229 @@
+{
+  "title": "ExampleFM-A vs ExampleFM-B (synthetic example)",
+  "subtitle": "Fictitious models; demonstrates the BRIEF report layout only",
+  "date": "2026-12-14",
+  "scope_note": "Synthetic example bundled with the skill. No real model or paper is described.",
+  "tldr": {
+    "bullets": [
+      "Both fictitious models embed single cells.",
+      "Neither reports a simple baseline."
+    ],
+    "bottom_line": "Start with a PCA plus logistic-regression baseline."
+  },
+  "models": [
+    {
+      "name": "ExampleFM-A",
+      "paper": "Synthetic example; no real paper",
+      "kind": "biological foundation model",
+      "one_breath": "ExampleFM-A is a fictitious single-cell model used only to exercise the renderer.",
+      "address": {
+        "input": "single-cell RNA",
+        "output": "cell embedding",
+        "role": "representation",
+        "not_covered": "perturbation response"
+      },
+      "language_lens": {
+        "vocabulary": {
+          "text": "one token per gene, ordered by expression",
+          "means": "magnitude is discarded"
+        },
+        "grammar": {
+          "text": "co-expression patterns",
+          "means": "a good score may reflect a shortcut"
+        },
+        "corpus": {
+          "text": "not reported",
+          "means": "coverage of your tissue is unknown"
+        },
+        "embedding": {
+          "text": "one vector per cell",
+          "means": "reusable as features for a simple classifier"
+        }
+      },
+      "design": {
+        "data": {
+          "text": "ExampleFM-A: data choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        },
+        "architecture": {
+          "text": "ExampleFM-A: architecture choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        },
+        "training": {
+          "text": "ExampleFM-A: training choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        },
+        "evaluation": {
+          "text": "ExampleFM-A: evaluation choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        },
+        "post_analysis": {
+          "text": "ExampleFM-A: post_analysis choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        }
+      },
+      "innovation": "illustrative innovation",
+      "limit": "illustrative limit",
+      "evidence": {
+        "authors_report": [
+          "illustrative developer claim"
+        ],
+        "independent": [],
+        "layers": {
+          "never_observed": [
+            "rare cell states"
+          ],
+          "hard_to_learn": [],
+          "hidden_by_evaluation": [
+            "no simple baseline reported"
+          ],
+          "present_but_inaccessible": []
+        }
+      },
+      "verdict": {
+        "reasonable": [
+          "atlas-scale exploration"
+        ],
+        "caution": [
+          "perturbation prediction"
+        ],
+        "sanity_checks": [
+          "compare against PCA plus logistic regression"
+        ],
+        "boundary_statement": {
+          "training_data": "not reported",
+          "context_tokenization": "top 2,048 genes per cell",
+          "training_goal": "masked gene prediction",
+          "benchmarks_baselines": "no simple baseline",
+          "how_results_obtained": "fine-tuning",
+          "failure_modes": "not reported"
+        }
+      }
+    },
+    {
+      "name": "ExampleFM-B",
+      "paper": "Synthetic example; no real paper",
+      "kind": "biological foundation model",
+      "one_breath": "ExampleFM-B is a fictitious single-cell model used only to exercise the renderer.",
+      "address": {
+        "input": "single-cell RNA",
+        "output": "cell embedding",
+        "role": "representation",
+        "not_covered": "perturbation response"
+      },
+      "language_lens": {
+        "vocabulary": {
+          "text": "one token per gene, ordered by expression",
+          "means": "magnitude is discarded"
+        },
+        "grammar": {
+          "text": "co-expression patterns",
+          "means": "a good score may reflect a shortcut"
+        },
+        "corpus": {
+          "text": "not reported",
+          "means": "coverage of your tissue is unknown"
+        },
+        "embedding": {
+          "text": "one vector per cell",
+          "means": "reusable as features for a simple classifier"
+        }
+      },
+      "design": {
+        "data": {
+          "text": "ExampleFM-B: data choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        },
+        "architecture": {
+          "text": "ExampleFM-B: architecture choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        },
+        "training": {
+          "text": "ExampleFM-B: training choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        },
+        "evaluation": {
+          "text": "ExampleFM-B: evaluation choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        },
+        "post_analysis": {
+          "text": "ExampleFM-B: post_analysis choice (synthetic)",
+          "buys": "illustrative benefit",
+          "limits": "illustrative limit"
+        }
+      },
+      "innovation": "illustrative innovation",
+      "limit": "illustrative limit",
+      "evidence": {
+        "authors_report": [
+          "illustrative developer claim"
+        ],
+        "independent": [],
+        "layers": {
+          "never_observed": [
+            "rare cell states"
+          ],
+          "hard_to_learn": [],
+          "hidden_by_evaluation": [
+            "no simple baseline reported"
+          ],
+          "present_but_inaccessible": []
+        }
+      },
+      "verdict": {
+        "reasonable": [
+          "atlas-scale exploration"
+        ],
+        "caution": [
+          "perturbation prediction"
+        ],
+        "sanity_checks": [
+          "compare against PCA plus logistic regression"
+        ],
+        "boundary_statement": {
+          "training_data": "not reported",
+          "context_tokenization": "top 2,048 genes per cell",
+          "training_goal": "masked gene prediction",
+          "benchmarks_baselines": "no simple baseline",
+          "how_results_obtained": "fine-tuning",
+          "failure_modes": "not reported"
+        }
+      }
+    }
+  ],
+  "comparison": {
+    "landscape_note": "Both sit at single-cell RNA in, embedding out.",
+    "takeaways": [
+      "Shared corpus gaps."
+    ],
+    "which_when": [
+      {
+        "task": "cell-type annotation",
+        "best_fit": "baseline first",
+        "why": "no independent evaluation"
+      }
+    ],
+    "shared_limits": [
+      "no causal training signal"
+    ]
+  },
+  "next_steps": [
+    "side-by-side with another model"
+  ],
+  "sources_consulted": [
+    {
+      "kind": "framework",
+      "label": "Cai et al. (2026) AI for Biologists, arXiv:2611.17015",
+      "url": "https://arxiv.org/abs/2611.17015"
+    }
+  ]
+}

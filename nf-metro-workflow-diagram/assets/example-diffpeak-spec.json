@@ -1,0 +1,511 @@
+{
+  "title": "Example differential-peak workflow",
+  "style": "nfcore",
+  "legend": "bl",
+  "lines": [
+    {
+      "id": "core",
+      "name": "Core differential",
+      "color": "#2db572"
+    },
+    {
+      "id": "bam",
+      "name": "BAM to extBED",
+      "color": "#3b82f6"
+    },
+    {
+      "id": "deeptools",
+      "name": "deepTools heatmaps",
+      "color": "#f59e0b"
+    },
+    {
+      "id": "motif",
+      "name": "Motif enrichment",
+      "color": "#a855f7"
+    },
+    {
+      "id": "gsea",
+      "name": "GSEA",
+      "color": "#ef4444"
+    }
+  ],
+  "sections": [
+    {
+      "id": "s_config",
+      "title": "Config and setup",
+      "stations": [
+        {
+          "id": "parse",
+          "label": "Parse config"
+        },
+        {
+          "id": "setup",
+          "label": "Setup workdir"
+        }
+      ],
+      "edges": [
+        [
+          "parse",
+          "core",
+          "setup"
+        ]
+      ]
+    },
+    {
+      "id": "s_peaks",
+      "title": "Peak sets",
+      "stations": [
+        {
+          "id": "detect",
+          "label": "Detect peaks"
+        },
+        {
+          "id": "repro",
+          "label": "Prepare input"
+        },
+        {
+          "id": "compile",
+          "label": "Compile peaks"
+        },
+        {
+          "id": "merge",
+          "label": "Merge peaks"
+        }
+      ],
+      "edges": [
+        [
+          "detect",
+          "core",
+          "repro"
+        ],
+        [
+          "repro",
+          "core",
+          "compile"
+        ],
+        [
+          "compile",
+          "core",
+          "merge"
+        ]
+      ]
+    },
+    {
+      "id": "s_bam",
+      "title": "BAM conversion",
+      "stations": [
+        {
+          "id": "dext",
+          "label": "Detect extBED"
+        },
+        {
+          "id": "bprep",
+          "label": "Prepare BAM"
+        },
+        {
+          "id": "bval",
+          "label": "Validate extBED"
+        },
+        {
+          "id": "b2e",
+          "label": "BAM to extBED"
+        }
+      ],
+      "edges": [
+        [
+          "dext",
+          "bam",
+          "bprep"
+        ],
+        [
+          "bprep",
+          "bam",
+          "bval"
+        ],
+        [
+          "bval",
+          "bam",
+          "b2e"
+        ]
+      ]
+    },
+    {
+      "id": "s_counts",
+      "title": "Counts and normalization",
+      "stations": [
+        {
+          "id": "levels",
+          "label": "Level samples"
+        },
+        {
+          "id": "id2lab",
+          "label": "Rename IDs"
+        },
+        {
+          "id": "count",
+          "label": "Count reads"
+        },
+        {
+          "id": "mcounts",
+          "label": "Merge counts"
+        },
+        {
+          "id": "norm",
+          "label": "Normalize"
+        }
+      ],
+      "edges": [
+        [
+          "levels",
+          "core",
+          "count"
+        ],
+        [
+          "id2lab",
+          "core",
+          "mcounts"
+        ],
+        [
+          "count",
+          "core",
+          "mcounts"
+        ],
+        [
+          "mcounts",
+          "core",
+          "norm"
+        ]
+      ]
+    },
+    {
+      "id": "s_diff",
+      "title": "Differential analysis",
+      "stations": [
+        {
+          "id": "dinput",
+          "label": "Diff input"
+        },
+        {
+          "id": "rundiff",
+          "label": "Run diff"
+        },
+        {
+          "id": "annref",
+          "label": "Annot. reference"
+        },
+        {
+          "id": "annot",
+          "label": "Annotate stats"
+        }
+      ],
+      "edges": [
+        [
+          "dinput",
+          "core",
+          "rundiff"
+        ],
+        [
+          "rundiff",
+          "core",
+          "annref"
+        ],
+        [
+          "annref",
+          "core",
+          "annot"
+        ]
+      ]
+    },
+    {
+      "id": "s_viz",
+      "title": "Visualization",
+      "stations": [
+        {
+          "id": "colors",
+          "label": "Group colors"
+        },
+        {
+          "id": "lpca",
+          "label": "Level PCA"
+        },
+        {
+          "id": "cpca",
+          "label": "Contrast PCA"
+        },
+        {
+          "id": "cplots",
+          "label": "Contrast plots"
+        }
+      ],
+      "edges": [
+        [
+          "colors",
+          "core",
+          "lpca"
+        ],
+        [
+          "lpca",
+          "core",
+          "cpca"
+        ],
+        [
+          "cpca",
+          "core",
+          "cplots"
+        ]
+      ]
+    },
+    {
+      "id": "s_downstream",
+      "title": "Downstream analyses",
+      "stations": [
+        {
+          "id": "dsfork",
+          "label": ""
+        },
+        {
+          "id": "dtsetup",
+          "label": "deepTools setup"
+        },
+        {
+          "id": "dtjobs",
+          "label": "Contrast jobs"
+        },
+        {
+          "id": "dtheat",
+          "label": "Heatmaps"
+        },
+        {
+          "id": "dtcoll",
+          "label": "Collate"
+        },
+        {
+          "id": "msetup",
+          "label": "Motif setup"
+        },
+        {
+          "id": "mjobs",
+          "label": "Motif jobs"
+        },
+        {
+          "id": "mrun",
+          "label": "Motif batch"
+        },
+        {
+          "id": "massem",
+          "label": "Assemble"
+        },
+        {
+          "id": "gsetup",
+          "label": "GSEA setup"
+        },
+        {
+          "id": "grank",
+          "label": "Rank"
+        },
+        {
+          "id": "grun",
+          "label": "Run GSEA"
+        },
+        {
+          "id": "gstat",
+          "label": "Status"
+        }
+      ],
+      "edges": [
+        [
+          "dsfork",
+          "deeptools",
+          "dtsetup"
+        ],
+        [
+          "dtsetup",
+          "deeptools",
+          "dtjobs"
+        ],
+        [
+          "dtjobs",
+          "deeptools",
+          "dtheat"
+        ],
+        [
+          "dtheat",
+          "deeptools",
+          "dtcoll"
+        ],
+        [
+          "dsfork",
+          "motif",
+          "msetup"
+        ],
+        [
+          "msetup",
+          "motif",
+          "mjobs"
+        ],
+        [
+          "mjobs",
+          "motif",
+          "mrun"
+        ],
+        [
+          "mrun",
+          "motif",
+          "massem"
+        ],
+        [
+          "dsfork",
+          "gsea",
+          "gsetup"
+        ],
+        [
+          "gsetup",
+          "gsea",
+          "grank"
+        ],
+        [
+          "grank",
+          "gsea",
+          "grun"
+        ],
+        [
+          "grun",
+          "gsea",
+          "gstat"
+        ]
+      ]
+    },
+    {
+      "id": "s_prep",
+      "title": "Delivery preparation",
+      "stations": [
+        {
+          "id": "env",
+          "label": "Environment"
+        },
+        {
+          "id": "meta",
+          "label": "Sample sheet"
+        },
+        {
+          "id": "rassets",
+          "label": "Report assets"
+        }
+      ],
+      "edges": [
+        [
+          "env",
+          "core",
+          "meta"
+        ],
+        [
+          "meta",
+          "core",
+          "rassets"
+        ]
+      ]
+    },
+    {
+      "id": "s_delivery",
+      "title": "Delivery and report",
+      "stations": [
+        {
+          "id": "deliv",
+          "label": "Prepare delivery"
+        },
+        {
+          "id": "final",
+          "label": "Final report"
+        }
+      ],
+      "edges": [
+        [
+          "deliv",
+          "core, deeptools, motif, gsea",
+          "final"
+        ]
+      ]
+    }
+  ],
+  "crossEdges": [
+    [
+      "setup",
+      "core",
+      "detect"
+    ],
+    [
+      "merge",
+      "core",
+      "count"
+    ],
+    [
+      "b2e",
+      "bam",
+      "count"
+    ],
+    [
+      "norm",
+      "core",
+      "dinput"
+    ],
+    [
+      "annot",
+      "core",
+      "colors"
+    ],
+    [
+      "annot",
+      "deeptools, motif, gsea",
+      "dsfork"
+    ],
+    [
+      "cplots",
+      "core",
+      "env"
+    ],
+    [
+      "rassets",
+      "core",
+      "deliv"
+    ],
+    [
+      "dtcoll",
+      "deeptools",
+      "deliv"
+    ],
+    [
+      "massem",
+      "motif",
+      "deliv"
+    ],
+    [
+      "gstat",
+      "gsea",
+      "deliv"
+    ]
+  ],
+  "stacked": [
+    [
+      "s_config",
+      "s_peaks"
+    ]
+  ],
+  "fixedCells": {
+    "s_config": [
+      0,
+      0
+    ],
+    "s_peaks": [
+      0,
+      0
+    ],
+    "s_counts": [
+      1,
+      0
+    ],
+    "s_diff": [
+      2,
+      0
+    ]
+  }
+}

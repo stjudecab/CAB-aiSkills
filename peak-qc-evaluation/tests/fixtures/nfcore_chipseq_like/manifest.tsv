@@ -1,0 +1,5 @@
+sample	condition	replicate	antibody	assay	peaks	bigwig	control	is_control	usable_fragments
+WT_CTCF_REP1	WT	1	CTCF	ChIP-seq	bwa/merged_library/macs2/narrow_peak/WT_CTCF_REP1_peaks.narrowPeak	bwa/merged_library/bigwig/WT_CTCF_REP1.bigWig	WT_INPUT_REP1	no	26000000
+WT_CTCF_REP2	WT	2	CTCF	ChIP-seq	bwa/merged_library/macs2/narrow_peak/WT_CTCF_REP2_peaks.narrowPeak	bwa/merged_library/bigwig/WT_CTCF_REP2.bigWig	WT_INPUT_REP1	no	24100000
+WT_CTCF_REP3	WT	3	CTCF	ChIP-seq	bwa/merged_library/macs2/narrow_peak/WT_CTCF_REP3_peaks.narrowPeak	bwa/merged_library/bigwig/WT_CTCF_REP3.bigWig	WT_INPUT_REP1	no	28900000
+WT_INPUT_REP1	WT	1	Input	ChIP-seq		bwa/merged_library/bigwig/WT_INPUT_REP1.bigWig		yes	31500000

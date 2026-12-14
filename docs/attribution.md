@@ -75,7 +75,15 @@ Use **multiple sentences or bullets**, not one vague credit.
 
 > Figure appearance under color vision deficiency was simulated with **CBviz** (Flynn; https://github.com/wflynny/cbviz) using **colorspacious** transforms (see `colorblind-sim/references/citations.md`). Analysis was run via the **CAB-aiSkills** `colorblind-sim` skill (skill author(s) in [AUTHORS.md](../AUTHORS.md); repository URL).
 
-**Do not** cite skill author(s) as the inventor of Intervene, ChIP-R, Enrichr, CBviz, or other third-party methods.
+**Example (biological model comparison):**
+
+> Models were compared using the Knowledge Boundary framework of **Cai et al.** (*AI for Biologists: The Knowledge Boundaries of Foundation Models in the Age of Agentic Systems*, arXiv:2611.17015, 2026; see `bio-model-comparison/references/citations.md`), via the **CAB-aiSkills** `bio-model-comparison` skill (skill author(s) in [AUTHORS.md](../AUTHORS.md); repository URL), which applies but does not originate the framework.
+
+**Example (skill-forge):**
+
+> The skill package was drafted with the **CAB-aiSkills** `skill-forge` skill, designed by Wojciech Rosikiewicz within the KIDS26 biohackathon team project *AutoCAB: Turning Everyday Scientific Workflows into Reusable AI Agent Skills* (team listed in `skill-forge/references/citations.md`; repository URL).
+
+**Do not** cite skill author(s) as the inventor of Intervene, ChIP-R, Enrichr, CBviz, the Knowledge Boundary framework, or other third-party methods.
 ## Agent reporting rules
 
 When a skill run completes, the agent should report:

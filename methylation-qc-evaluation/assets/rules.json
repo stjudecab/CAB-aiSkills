@@ -1,0 +1,998 @@
+{
+ "schemaVersion": 1,
+ "description": "Draft rule table for per-sample QC of DNA methylation profiling (BS-seq/WGBS/RRBS/capture, EM-seq, TAPS, Illumina 5-base) from any pipeline (CAB TwistBFX-style delivery or a manifest with Bismark, MethylDackel, Biscuit, MultiQC, Picard or Qualimap outputs). Every limit carries an evidence grade; several common cut-offs are quoted from memory and say so.",
+ "evidenceGrades": {
+  "A": "Published consortium data standard (ENCODE WGBS data standards, https://www.encodeproject.org/data-standards/wgbs/ and /wgbs-encode4/), retrieved 2026-11-19 (Pearson >= 0.8 at >=10x; 30X coverage definition). Lines whose source text says 'not re-verified' were stated from memory of the same page.",
+  "B": "Kit or method documentation retrieved 2026-11-19: NEB EM-seq FAQs (control conversion), Liu et al. 2019 Nat Biotechnol (TAPS), Illumina DRAGEN 5-base documentation, Ziller et al. 2015 (WGBS coverage). Defines what to measure and typical values, rarely a hard pass/fail value.",
+  "C": "CAB standard: a threshold CAB itself uses, either supplied by CAB staff (for example the 97% non-CpG conversion standard, confirmed 2026-11-19) or printed in the delivery's own STATS/metadata_summary_table_columns.md as typical values. Used as given; a line of this grade can produce a FAIL unless the rule says otherwise.",
+  "V": "Community or tool-default practice (Bismark/MethylDackel conventions, common ENCODE-style conversion cut-offs quoted from memory, generic bacterial controls). No consensus standard; capped at WARN.",
+  "L": "Lab-style default proposed with this draft. Not calibrated against CAB data; needs CAB review.",
+  "I": "Informational only. Reported and plotted, never changes a verdict."
+ },
+ "failCap": {
+  "V": "WARN",
+  "I": "INFO"
+ },
+ "verdictPolicy": {
+  "POOR": "at least one FAIL on a rule with severity 'critical', or two or more FAILs of any severity",
+  "CAUTION": "exactly one non-critical FAIL, or three or more WARNs",
+  "ACCEPTABLE": "one or two WARNs and no FAIL",
+  "GOOD": "no WARN and no FAIL, and every core rule was evaluable",
+  "INCONCLUSIVE": "a core rule could not be evaluated (missing metric) and nothing evaluated so far is FAIL; never GOOD on incomplete evidence"
+ },
+ "rules": [
+  {
+   "id": "depth",
+   "title": "Sequencing depth (mapped bases / target genome size)",
+   "scope": "sample",
+   "metric": "sequencing_depth",
+   "direction": "min",
+   "severity": "major",
+   "core": true,
+   "warn": 30,
+   "fail": 5,
+   "grade": "A",
+   "source": "WGBS/WGEM: ENCODE WGBS standard 30X (stated from the ENCODE page, not re-verified this session); FAIL line 5X is the lower end of the 5-15X per-sample range that Ziller et al. 2015 find sufficient for DMR work. Depth is not duplicate-adjusted; see effective_depth.",
+   "message": "{value:.1f}X depth (reference {limit:g}X).",
+   "remedy": "Top up sequencing of the same library if complexity allows; below ~15X expect noisy single-CpG calls and use region-level analysis.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs"
+    ]
+   },
+   "lineGrades": {
+    "warn": "A",
+    "fail": "B"
+   },
+   "axis": [
+    0,
+    90
+   ],
+   "refs": [
+    "encode_wgbs",
+    "ziller2015"
+   ]
+  },
+  {
+   "id": "target_depth",
+   "title": "Mean on-target coverage (Picard HsMetrics)",
+   "scope": "sample",
+   "metric": "target_mean_cov",
+   "direction": "min",
+   "severity": "major",
+   "core": true,
+   "warn": 50,
+   "fail": 20,
+   "grade": "L",
+   "source": "No vendor or consortium recommendation for mean on-target coverage was found. Twist reports ~90% of target bases at >=30X for its Human Methylome Panel, but at 100-250X raw coverage, so that is capability, not a minimum. The 50X WARN and 20X FAIL lines are CAB lab defaults (grade L) that need CAB review.",
+   "message": "Mean target coverage {value:.1f}X (reference {limit:g}X).",
+   "remedy": "Check on-target rate and duplication; consider re-sequencing the capture library.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    150
+   ],
+   "refs": [
+    "twist_methylome"
+   ]
+  },
+  {
+   "id": "target_on_rate",
+   "title": "On-target base fraction (Picard PCT_SELECTED_BASES)",
+   "scope": "sample",
+   "metric": "target_on_rate",
+   "direction": "min",
+   "severity": "major",
+   "core": false,
+   "warn": 0.6,
+   "fail": 0.3,
+   "grade": "L",
+   "source": "Twist reports ~95% on-target (probe specificity, vendor internal data, 5% off-bait). The 0.6 WARN and 0.3 FAIL lines are deliberately loose CAB lab defaults (grade L), not vendor recommendations; they flag failed captures, not routine variation.",
+   "message": "{value:.2f} of bases on target (reference {limit:g}).",
+   "remedy": "Inspect capture efficiency and the target BED used (a placeholder BED gives meaningless values).",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    1
+   ],
+   "refs": [
+    "twist_methylome"
+   ]
+  },
+  {
+   "id": "target_pct_20x",
+   "title": "Fraction of target bases at >=20X",
+   "scope": "sample",
+   "metric": "target_pct_20x",
+   "direction": "min",
+   "severity": "minor",
+   "core": false,
+   "warn": 0.8,
+   "fail": 0.5,
+   "grade": "L",
+   "source": "Twist reports ~90% of target bases at >=30X at 100-250X raw coverage (vendor internal data). The 0.8 WARN and 0.5 FAIL fractions at >=20X are CAB lab defaults (grade L), set below the vendor figure to allow for lower sequencing depth.",
+   "message": "{value:.2f} of target bases >=20X (reference {limit:g}).",
+   "remedy": "Compare with mean coverage; a large gap means uneven capture.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    1
+   ],
+   "refs": [
+    "twist_methylome"
+   ]
+  },
+  {
+   "id": "mapping_rate",
+   "title": "Raw mapping rate (mapped / reads into mapping)",
+   "scope": "sample",
+   "metric": "raw_mapping_rate",
+   "direction": "min",
+   "severity": "major",
+   "core": true,
+   "warn": 70,
+   "fail": 50,
+   "grade": "C",
+   "source": "Delivery column reference: good EM-seq libraries often >70-80% (project-specific). FAIL line is a lab default. Denominator note: in spike mode raw_reads_mapped and the mapping rate count reads on the target genome only (control contigs excluded), whereas total_mapped_reads_unfiltered counts every aligned record, controls included.",
+   "message": "{value:.1f}% of reads mapped (reference {limit:g}%).",
+   "remedy": "Check reference/contamination and conversion; low rates also follow poor conversion.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "lineGrades": {
+    "warn": "C",
+    "fail": "L"
+   },
+   "protocolOverrides": {
+    "bs": {
+     "warn": 60,
+     "fail": 40,
+     "lineGrades": {
+      "warn": "V",
+      "fail": "L"
+     },
+     "note": "Bisulfite damage lowers unique mapping; 60% is a common lower bound for directional WGBS (community practice)."
+    },
+    "taps": {
+     "warn": 75,
+     "fail": 50,
+     "lineGrades": {
+      "warn": "L",
+      "fail": "L"
+     },
+     "note": "TAPS keeps unmodified cytosines, so it maps like ordinary DNA-seq (Liu 2019; Nat Commun 2021 report improved mapping vs BS)."
+    }
+   },
+   "axis": [
+    0,
+    100
+   ],
+   "refs": [
+    "cab_delivery_cols",
+    "taps2019"
+   ]
+  },
+  {
+   "id": "properly_paired",
+   "title": "Properly paired reads",
+   "scope": "sample",
+   "metric": "properly_paired_pct",
+   "direction": "min",
+   "severity": "minor",
+   "core": false,
+   "warn": 80,
+   "fail": 60,
+   "grade": "C",
+   "source": "Delivery column reference: good EM-seq libraries >80%. FAIL line is a lab default.",
+   "message": "{value:.1f}% properly paired (reference {limit:g}%).",
+   "remedy": "Check insert size, adapter content and mate rescue settings.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "lineGrades": {
+    "warn": "C",
+    "fail": "L"
+   },
+   "axis": [
+    0,
+    100
+   ],
+   "refs": [
+    "cab_delivery_cols"
+   ]
+  },
+  {
+   "id": "duplication",
+   "title": "Duplication rate",
+   "scope": "sample",
+   "metric": "duplication_rate",
+   "direction": "max",
+   "severity": "minor",
+   "core": false,
+   "warn": 0.5,
+   "fail": 0.8,
+   "grade": "C",
+   "source": "Delivery column reference: >0.5 is common at high depth but reduces independent coverage. FAIL line is a lab default.",
+   "message": "{value:.2f} duplicated (reference {limit:g}).",
+   "remedy": "Compare effective_depth; a high rate at low depth indicates low complexity (low input or over-amplification).",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "lineGrades": {
+    "warn": "C",
+    "fail": "L"
+   },
+   "axis": [
+    0,
+    1
+   ],
+   "refs": [
+    "cab_delivery_cols"
+   ]
+  },
+  {
+   "id": "retention",
+   "title": "Analysis-ready retention (dedup, properly paired / mapped)",
+   "scope": "sample",
+   "metric": "analysis_ready_retention",
+   "direction": "min",
+   "severity": "minor",
+   "core": false,
+   "warn": 70,
+   "fail": 50,
+   "grade": "L",
+   "source": "Lab-style default; the delivery gives no numeric limit.",
+   "message": "{value:.1f}% of mapped reads are analysis-grade (reference {limit:g}%).",
+   "remedy": "Inspect MAPQ and proper-pair filtering losses in STATS/MAPPING.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    100
+   ]
+  },
+  {
+   "id": "trim_retention",
+   "title": "Reads retained after trimming",
+   "scope": "sample",
+   "metric": "trim_retention_pct",
+   "direction": "min",
+   "severity": "minor",
+   "core": false,
+   "warn": 80,
+   "fail": 70,
+   "grade": "C",
+   "source": "Delivery column reference: loss >20-30% may indicate adapter contamination or over-trimming.",
+   "message": "{value:.1f}% of reads kept after trimming (reference {limit:g}%).",
+   "remedy": "Inspect STATS/FASTQC and STATS/TRIMMING for adapter dimers or poor quality.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    100
+   ],
+   "refs": [
+    "cab_delivery_cols"
+   ]
+  },
+  {
+   "id": "chrM",
+   "title": "Mitochondrial read fraction",
+   "scope": "sample",
+   "metric": "chrM_pct",
+   "direction": "max",
+   "severity": "minor",
+   "core": false,
+   "warn": 5,
+   "fail": 10,
+   "grade": "C",
+   "source": "Delivery column reference: >5-10% mtDNA warrants protocol review.",
+   "message": "{value:.2f}% of mapped reads on chrM (reference {limit:g}%).",
+   "remedy": "Check lysis/nuclei isolation; nuclear CpG metrics are unaffected but effective depth drops.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    20
+   ],
+   "refs": [
+    "cab_delivery_cols"
+   ]
+  },
+  {
+   "id": "conversion_noncpg",
+   "title": "Non-CpG (CHG+CHH) methylation: conversion (CAB standard: >=97%)",
+   "scope": "sample",
+   "metric": "noncpg_pct",
+   "direction": "max",
+   "severity": "critical",
+   "core": true,
+   "warn": null,
+   "fail": 3.0,
+   "grade": "C",
+   "source": "CAB standard (confirmed by CAB 2026-11-19): conversion of at least 97% measured on non-CpG cytosines, i.e. non-CpG methylation of at most 3%; the 3% already allows for the small natural residual methylation of non-CpG cytosines. Applies to all protocols (for TAPS and 5-base the same reading is a false-positive rate; Liu 2019 observed 0.23%). Higher-purity limits quoted elsewhere (NEB lambda <=0.5-1%, CAB spike gate >=99%) apply to dedicated unmethylated controls, not to this genome-wide proxy. Skipped when CH_METHYLATION_EXPECTED=yes (neurons, ES cells, plants).",
+   "message": "{value:.2f}% non-CpG methylation, i.e. about {conv:.2f}% conversion (CAB standard: conversion >= 97%, non-CpG methylation <= {limit:g}%).",
+   "remedy": "Check the unmethylated spike-in (lambda) and CHH/CHG separately; for FFPE or low-input material consider damage-related artefacts; repeat conversion if the control agrees.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "lineGrades": {
+    "fail": "C"
+   },
+   "axis": [
+    0,
+    10
+   ],
+   "refs": []
+  },
+  {
+   "id": "ctrl_unmeth_kit",
+   "title": "Unmethylated kit control (e.g. lambda): residual methylation",
+   "scope": "sample",
+   "metric": "ctrl_unmeth_kit_max",
+   "direction": "max",
+   "severity": "critical",
+   "core": false,
+   "warn": 1.0,
+   "fail": 2.0,
+   "grade": "B",
+   "source": "NEB EM-seq FAQ: unmethylated lambda reads <=0.5% methylated (200 ng) and <=1% (0.1 ng input), i.e. 99-99.5% conversion. TAPS: 0.23% of unmodified C converted (Liu 2019). The 2% FAIL line is a lab default (ENCODE-style >=98% conversion, quoted from memory). The CAB internal spike-in QC defaults uses lambda conversion >=0.99 (ideal >=0.995), consistent with the WARN line. Dedicated controls are held to a stricter limit than the 97% genome-wide non-CpG standard.",
+   "message": "{value:.2f}% methylation on the unmethylated control (reference {limit:g}%).",
+   "remedy": "Repeat conversion or exclude the sample from methylation-level conclusions; confirm control coverage and unique mapping.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "lineGrades": {
+    "warn": "B",
+    "fail": "L"
+   },
+   "axis": [
+    0,
+    5
+   ],
+   "refs": [
+    "neb_faq",
+    "taps2019",
+    "cab_spikein_skill"
+   ]
+  },
+  {
+   "id": "ctrl_unmeth_generic",
+   "title": "Unmethylated generic bacterial/phage reference (E. coli, phiX): residual methylation",
+   "scope": "sample",
+   "metric": "ctrl_unmeth_generic_max",
+   "direction": "max",
+   "severity": "minor",
+   "core": false,
+   "warn": 2.0,
+   "fail": 5.0,
+   "grade": "V",
+   "source": "Unmethylated at CpG by biology, but reads on non-kit references may include mismapped human reads; community practice, capped at WARN.",
+   "message": "{value:.2f}% methylation on a generic unmethylated reference (reference {limit:g}%).",
+   "remedy": "Check coverage and MAPQ of the control reads; compare with the kit control before suspecting conversion.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    10
+   ]
+  },
+  {
+   "id": "ctrl_meth",
+   "title": "CpG-methylated control (e.g. pUC19): methylation retained",
+   "scope": "sample",
+   "metric": "ctrl_meth_min",
+   "direction": "min",
+   "severity": "major",
+   "core": false,
+   "warn": 95,
+   "fail": 85,
+   "grade": "B",
+   "source": "NEB EM-seq FAQ: CpG-methylated pUC19 reads 96-98% (100% is not expected); TAPS: 96.5% of mC converted on CpG-methylated lambda (Liu 2019). DRAGEN 5-base: a high methylated-control value indicates good quality (no number published). The 85% FAIL line is the acceptable-retention default of the CAB internal spike-in QC defaults (lab SOP default, grade L).",
+   "message": "{value:.1f}% methylation on the methylated control (reference {limit:g}%).",
+   "remedy": "Low values mean protection/oxidation or 5mC detection is incomplete; do not trust absolute methylation levels.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "lineGrades": {
+    "warn": "B",
+    "fail": "L"
+   },
+   "axis": [
+    0,
+    100
+   ],
+   "refs": [
+    "neb_faq",
+    "taps2019",
+    "dragen5b"
+   ]
+  },
+  {
+   "id": "ctrl_pct",
+   "title": "Graded methylation standards (Zymo-style amplicons): deviation from expected",
+   "scope": "sample",
+   "metric": "ctrl_pct_maxdev",
+   "direction": "max",
+   "severity": "major",
+   "core": false,
+   "warn": 5,
+   "fail": 10,
+   "grade": "L",
+   "source": "Lab-style default for percent-methylated standards whose expected value is encoded in the contig name or controls table.",
+   "message": "Largest deviation from expected {value:.1f} percentage points (reference {limit:g}).",
+   "remedy": "Inspect the per-control table for the amplicon that deviates.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    20
+   ]
+  },
+  {
+   "id": "cpg_global",
+   "title": "Global nuclear CpG methylation",
+   "scope": "sample",
+   "metric": "cpg_nuclear_pct",
+   "direction": "range",
+   "severity": "minor",
+   "core": false,
+   "warn": null,
+   "fail": null,
+   "grade": "C",
+   "source": "Delivery column reference: human somatic cells often 30-70% (DRAGEN 5-base documentation: 40-60%). Range can be set per sample (EXPECTED_CPG_MIN/MAX). WARN only: biology, not a technical fault.",
+   "message": "{value:.1f}% global CpG methylation outside the expected range {limit}.",
+   "remedy": "Compare with the tissue/cell type; extreme values with good conversion are biology, with poor conversion they are not.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs"
+    ]
+   },
+   "warnLow": 30.0,
+   "warnHigh": 70.0,
+   "axis": [
+    0,
+    100
+   ],
+   "refs": [
+    "cab_delivery_cols",
+    "dragen5b"
+   ]
+  },
+  {
+   "id": "cpg_ge10",
+   "title": "Fraction of baseline CpGs covered at >=10x",
+   "scope": "sample",
+   "metric": "cpg_ge10_frac",
+   "direction": "min",
+   "severity": "minor",
+   "core": false,
+   "warn": 0.6,
+   "fail": 0.3,
+   "grade": "L",
+   "source": "Lab-style default. Baseline ('1') = all CpGs of the reference genome (hg19, hg38, mm10 or mm39 counts in assets/reference_cpg_counts.json; doubled for strand-split tables). With a relative baseline (custom panel, unknown genome, chromosome subset) the fraction is shown but not judged.",
+   "message": "{value:.3f} of baseline CpGs at >=10x.",
+   "remedy": "Compare with depth and duplication; low fractions at adequate depth mean uneven coverage.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs"
+    ]
+   },
+   "axis": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "target_cpg_10x",
+   "title": "On-target CpGs covered at >=10x (delivered fraction of the panel's CpG reference)",
+   "scope": "sample",
+   "metric": "target_cpg_ge10_frac",
+   "direction": "min",
+   "severity": "major",
+   "core": false,
+   "warn": 0.9,
+   "fail": 0.7,
+   "grade": "L",
+   "source": "Lab-style default for capture panels. The fraction comes from the delivery's own cpg_coverage_min10x (denominator: on_target_cpg_reference_count of the panel). No consortium standard.",
+   "message": "{value:.3f} of the panel's CpGs at >=10x (reference {limit:g}).",
+   "remedy": "Compare with mean target coverage and duplication; low fractions at good mean coverage mean uneven capture or dropout in GC-extreme regions.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    1
+   ],
+   "refs": [
+    "twist_methylome"
+   ]
+  },
+  {
+   "id": "on_target_reads",
+   "title": "Reads on target (on-target mapped / reads into mapping)",
+   "scope": "sample",
+   "metric": "on_target_read_rate",
+   "direction": "min",
+   "severity": "minor",
+   "core": false,
+   "warn": null,
+   "fail": null,
+   "grade": "I",
+   "source": "Informational: delivered raw_mapping_rate_onTarget.",
+   "message": "{value:.1f}% of reads map on target.",
+   "remedy": "",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "targeted"
+    ]
+   }
+  },
+  {
+   "id": "mbias",
+   "title": "M-bias in retained read positions",
+   "scope": "sample",
+   "metric": "mbias_max_dev_pp",
+   "direction": "max",
+   "severity": "minor",
+   "core": false,
+   "warn": 5,
+   "fail": 10,
+   "grade": "L",
+   "source": "Largest deviation (percentage points) of any retained read position from the read's interior median methylation. Bismark/MethylDackel and DRAGEN documentation say methylation should be flat along the read, first/last ~10 bases often uneven (hence trimming). Numeric limits are lab defaults.",
+   "message": "{value:.1f} percentage points M-bias remain in the positions retained for calling (reference {limit:g}).",
+   "remedy": "Widen the trim bounds (MethylDackel --OT/--OB) and re-extract; residual bias distorts CpG calls near read ends.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "axis": [
+    0,
+    20
+   ],
+   "refs": [
+    "dragen5b"
+   ]
+  },
+  {
+   "id": "replicate",
+   "title": "Replicate concordance (Pearson at CpGs >=10x in both)",
+   "scope": "group",
+   "metric": "replicate_pearson",
+   "direction": "min",
+   "severity": "major",
+   "core": false,
+   "warn": 0.8,
+   "fail": 0.6,
+   "grade": "A",
+   "source": "ENCODE WGBS: Pearson correlation >=0.8 for sites with >=10X coverage between replicates (retrieved 2026-11-19). FAIL line is a lab default. Computed here from the delivered CpG tables.",
+   "message": "Worst within-group Pearson {value:.3f} (reference {limit:g}).",
+   "remedy": "With two replicates the atypical one cannot be named from this number; check depth, conversion and M-bias of both.",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "lineGrades": {
+    "warn": "A",
+    "fail": "L"
+   },
+   "axis": [
+    0,
+    1
+   ],
+   "refs": [
+    "encode_wgbs",
+    "encode_wgbs4"
+   ]
+  },
+  {
+   "id": "effective_depth",
+   "title": "Duplicate-adjusted depth",
+   "scope": "sample",
+   "metric": "effective_depth",
+   "direction": "min",
+   "severity": "minor",
+   "core": false,
+   "warn": null,
+   "fail": null,
+   "grade": "I",
+   "source": "Informational.",
+   "message": "{value:.1f}X after removing duplicates.",
+   "remedy": "",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   }
+  },
+  {
+   "id": "insert_size",
+   "title": "Median insert size (Picard)",
+   "scope": "sample",
+   "metric": "median_insert_size",
+   "direction": "min",
+   "severity": "minor",
+   "core": false,
+   "warn": null,
+   "fail": null,
+   "grade": "I",
+   "source": "Informational: bisulfite fragments are shorter than EM-seq/TAPS/5-base fragments because of chemical damage.",
+   "message": "Median insert {value:.0f} bp.",
+   "remedy": "",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   }
+  },
+  {
+   "id": "at_dropout",
+   "title": "AT dropout (Picard GC bias)",
+   "scope": "sample",
+   "metric": "at_dropout",
+   "direction": "max",
+   "severity": "minor",
+   "core": false,
+   "warn": null,
+   "fail": null,
+   "grade": "I",
+   "source": "Informational: bisulfite libraries show AT-biased coverage; compare protocols, not a limit.",
+   "message": "AT dropout {value:.2f}.",
+   "remedy": "",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   }
+  },
+  {
+   "id": "gc_dropout",
+   "title": "GC dropout (Picard GC bias)",
+   "scope": "sample",
+   "metric": "gc_dropout",
+   "direction": "max",
+   "severity": "minor",
+   "core": false,
+   "warn": null,
+   "fail": null,
+   "grade": "I",
+   "source": "Informational.",
+   "message": "GC dropout {value:.2f}.",
+   "remedy": "",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   }
+  },
+  {
+   "id": "meth_mid",
+   "title": "CpGs with 10-90% methylation among >=10x sites",
+   "scope": "sample",
+   "metric": "meth_mid_frac",
+   "direction": "max",
+   "severity": "minor",
+   "core": false,
+   "warn": null,
+   "fail": null,
+   "grade": "I",
+   "source": "Informational: human somatic methylomes are bimodal; a large middle fraction can reflect heterogeneity or poor conversion.",
+   "message": "{value:.2f} of >=10x CpGs lie between 10% and 90%.",
+   "remedy": "",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   }
+  },
+  {
+   "id": "autosome_range",
+   "title": "Spread of per-autosome mean CpG methylation",
+   "scope": "sample",
+   "metric": "autosome_range_pp",
+   "direction": "max",
+   "severity": "minor",
+   "core": false,
+   "warn": null,
+   "fail": null,
+   "grade": "I",
+   "source": "Informational: autosomes of one genome have similar mean methylation; a large spread suggests copy-number or technical effects.",
+   "message": "{value:.1f} percentage points between autosomes.",
+   "remedy": "",
+   "applies": {
+    "protocol": [
+     "bs",
+     "emseq",
+     "taps",
+     "5base"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   }
+  }
+ ],
+ "references": [
+  {
+   "title": "ENCODE WGBS Data Standards and Processing Pipeline",
+   "url": "https://www.encodeproject.org/data-standards/wgbs/",
+   "retrieved": true,
+   "note": "Pearson >=0.8 between replicates at >=10X CpGs; 30X coverage definition.",
+   "id": "encode_wgbs"
+  },
+  {
+   "title": "ENCODE WGBS Data Standards and gemBS-based Pipeline",
+   "url": "https://www.encodeproject.org/data-standards/wgbs-encode4/",
+   "retrieved": true,
+   "note": "Same 0.8 Pearson standard; lambda used for conversion statistics; no numeric conversion cut-off found in the retrieved text.",
+   "id": "encode_wgbs4"
+  },
+  {
+   "title": "NEB: control DNA conversion levels in EM-seq / EM-seq v2 kits",
+   "url": "https://www.neb.com/en/faqs/what-levels-of-conversion-are-typical-with-the-control-dnas-supplied-in-the-em-seq-kit",
+   "retrieved": true,
+   "note": "Unmethylated lambda <=0.5% (200 ng) / <=1% (0.1 ng); CpG-methylated pUC19 96-98%; >=5,000 read pairs on lambda and >=500 on pUC19 suggested.",
+   "id": "neb_faq"
+  },
+  {
+   "title": "Liu et al. 2019, Bisulfite-free direct detection of 5mC and 5hmC at base resolution (TAPS)",
+   "url": "https://www.nature.com/articles/s41587-019-0041-2",
+   "retrieved": true,
+   "note": "0.23% conversion of unmodified C; 96.5% conversion of methylated C on CpG-methylated lambda.",
+   "id": "taps2019"
+  },
+  {
+   "title": "Illumina DRAGEN 5-base Prep and methylation QC",
+   "url": "https://help.dragen.illumina.com/dragen-v4.5/product-guides/dragen-v4.5/dragen-5-base/dragen-5base-pipeline",
+   "retrieved": true,
+   "note": "Lambda (unmethylated) and pUC19 (methylated) controls; global CpG 40-60%; M-bias first/last ~10 bases uneven; no numeric pass/fail.",
+   "id": "dragen5b"
+  },
+  {
+   "title": "Ziller et al. 2015, Coverage recommendations for methylation analysis by WGBS",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4344394/",
+   "retrieved": true,
+   "note": "5-15X per sample depending on the analysis strategy.",
+   "id": "ziller2015"
+  },
+  {
+   "title": "CAB TwistBFX delivery: STATS/metadata_summary_table_columns.md",
+   "url": "",
+   "retrieved": true,
+   "note": "Typical thresholds per column (mapping >70-80%, proper pairs >80%, chrM >5-10%, duplication >0.5, global CpG 30-70%).",
+   "id": "cab_delivery_cols"
+  },
+  {
+   "title": "CAB internal spike-in QC defaults (lab conversion-threshold catalog, not public)",
+   "url": "",
+   "retrieved": true,
+   "note": "lambda conversion >=0.99 (ideal >=0.995); methylated spike retention >=0.85 (ideal >=0.90); non-CpG CHH <=0.01 (ideal <=0.005); 'verify lab SOP'.",
+   "id": "cab_spikein_skill"
+  },
+  {
+   "id": "twist_methylome",
+   "title": "Twist Human Methylome Panel product sheet / AACR 2023 poster (vendor-reported)",
+   "url": "https://www.twistbioscience.com/products/ngs/fixed-panels/human-methylome-panel",
+   "retrieved": true,
+   "note": "Vendor internal data (Picard): ~90% of target bases at >=30X, ~95% on-target (probe specificity), ~5% off-bait, fold-80 1.54, all at 100-250X raw coverage. Describes what the panel can achieve, not a recommended minimum mean coverage."
+  }
+ ]
+}

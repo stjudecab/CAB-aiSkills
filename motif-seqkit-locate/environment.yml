@@ -1,0 +1,15 @@
+# Persistent environment for the motif-seqkit-locate skill.
+# Created once by scripts/ensure_env.sh under ~/.cache/cursor-skills/motif-seqkit-locate/conda-env/
+# and reused; rebuilt automatically when this file changes (sha256 tracked) or with
+#   bash scripts/ensure_env.sh --force-rebuild
+# Version floors: seqkit >= 2.3 (stable `locate` TSV columns, -d/-i/-P flags);
+# bedtools >= 2.30 (`merge -s -c ... -o ...` and `sort`); Python >= 3.10 for type syntax.
+name: motif-seqkit-locate
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python>=3.10
+  - seqkit>=2.3
+  - bedtools>=2.30
+  - pytest>=7

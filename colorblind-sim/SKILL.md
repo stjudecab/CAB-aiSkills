@@ -16,7 +16,7 @@ compatibility: >-
   create the venv).
 metadata:
   author: Wojciech Rosikiewicz <rosikiewicz@gmail.com>
-  version: "0.1.0"
+  version: "0.1.1"
   status: draft
   last_reviewed: "2026-07-16"
 allowed-tools: shell python
@@ -111,7 +111,8 @@ python scripts/run_colorblind_sim.py \
 | Script | Role |
 |--------|------|
 | [scripts/ensure_env.sh](scripts/ensure_env.sh) | Create/reuse venv under `~/.cache/cursor-skills/colorblind-sim/` |
-| [scripts/skill_env.py](scripts/skill_env.py) | Auto-bootstrap / re-exec with cached Python |
+| [scripts/skill_env.py](scripts/skill_env.py) | Auto-bootstrap / re-exec with cached Python (works from Python 3.6+ hosts) |
+| [scripts/colorblind_sim_cli.py](scripts/colorblind_sim_cli.py) | CLI implementation (Python 3.10+), loaded by `run_colorblind_sim.py` after the bootstrap |
 | [scripts/run_with_skill_env.sh](scripts/run_with_skill_env.sh) | Shell wrapper for any command in the env |
 | [scripts/run_colorblind_sim.py](scripts/run_colorblind_sim.py) | Main CBviz wrapper + conversion + metadata |
 | [scripts/convert_to_png.py](scripts/convert_to_png.py) | Standalone PDF/SVG/EPS/(raster) → PNG |

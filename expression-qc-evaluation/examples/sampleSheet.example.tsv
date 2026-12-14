@@ -1,0 +1,5 @@
+ID	NAME	GROUP	EXPECTED_STRAND	TARGET	TREATMENT	INCLUDED	REPLICATE_TYPE	PAIRED
+S001_CTRL_A	ctrl_vehicle_A	vehicle_CTRL	reverse	CTRL	vehicle	yes	isogenic	yes
+S002_CTRL_B	ctrl_vehicle_B	vehicle_CTRL	reverse	CTRL	vehicle	yes	isogenic	yes
+S003_GENEX_A	kd_geneX_vehicle_A	vehicle_GENEX	reverse	GENEX	vehicle	yes	isogenic	yes
+S004_GENEX_B	kd_geneX_vehicle_B	vehicle_GENEX	reverse	GENEX	vehicle	yes	isogenic	yes

@@ -1,0 +1,8 @@
+# bio-model-comparison: standard-library Python only.
+# Optional reproducible interpreter; any python3 >= 3.8 runs the renderers.
+# No persistent skill environment (ensure_env.sh) is needed.
+name: "bio-model-comparison"
+channels:
+  - "conda-forge"
+dependencies:
+  - "python=3.11"

@@ -1,0 +1,94 @@
+%%metro title: Example peak-calling QC workflow
+%%metro style: nfcore
+%%metro line_order: span
+%%metro line: core | Core QC path | #2db572
+%%metro line: spike | Spike-in (S2/S3) | #f59e0b
+%%metro line: qc | Optional QC (off by default) | #a855f7
+%%metro line: peaks | Peak calling (MACS2 / SICER) | #ef4444
+%%metro legend: bl
+%%metro grid: s_inputs | 0,0
+%%metro grid: s_species | 1,0
+%%metro grid: s_pre | 2,0
+%%metro grid: s_down | 2,1
+%%metro grid: s_delivery | 0,2
+
+graph LR
+    subgraph s_inputs [Inputs and validation]
+        %%metro exit: right | core
+        validate([Validate inputs])
+        versions([Runtime versions])
+        meta([Prepare metadata])
+        validate -->|core| versions
+        versions -->|core| meta
+    end
+    subgraph s_species [Species separation]
+        %%metro entry: left | core
+        %%metro exit: right | core, spike
+        sfork[ ]
+        split([Split BAMs])
+        spikestats([Spike stats])
+        passthru([Pass-through])
+        sfork -->|core| passthru
+        sfork -->|core| split
+        split -->|spike| spikestats
+    end
+    subgraph s_pre [Preprocessing]
+        %%metro entry: left | core
+        %%metro exit: bottom | core, qc, peaks
+        dedup([Dedup])
+        spp([Cross-corr])
+        clean([Clean BAM])
+        frag([Fragment BEDs])
+        dedup -->|core| spp
+        dedup -->|core| clean
+        spp -->|core| frag
+        clean -->|core| frag
+    end
+    subgraph s_down [Tracks, peaks and QC]
+        %%metro entry: top | core, qc, peaks
+        %%metro entry: left | spike
+        %%metro exit: bottom | core, spike, qc, peaks
+        dsfork[ ]
+        bigwig([bigWig])
+        rescale([Spike rescale])
+        bwsum([bigWig summary])
+        corrpca([Correlation + PCA])
+        register([Register])
+        manifest([Pair controls])
+        callers([MACS2 / SICER])
+        frip([FRiP])
+        index([Index BAM])
+        picard([Picard metrics])
+        complexity([Complexity])
+        samstats([Stats + FastQC])
+        finger([Fingerprint])
+        dsfork -->|core| bigwig
+        dsfork -->|spike| rescale
+        dsfork -->|peaks| register
+        dsfork -->|qc| index
+        bigwig -->|core| bwsum
+        rescale -->|spike| bwsum
+        bwsum -->|core, spike| corrpca
+        register -->|peaks| manifest
+        manifest -->|peaks| callers
+        callers -->|peaks| frip
+        index -->|qc| picard
+        picard -->|qc| complexity
+        complexity -->|qc| samstats
+        samstats -->|qc| finger
+    end
+    subgraph s_delivery [Summary and delivery]
+        %%metro entry: top | core, spike, qc, peaks
+        tables([Summary tables])
+        final([Finalize])
+        tables -->|core, spike, qc, peaks| final
+    end
+
+    meta -->|core| sfork
+    passthru -->|core| dedup
+    split -->|core| dedup
+    frag -->|core, peaks, qc| dsfork
+    spikestats -->|spike| dsfork
+    corrpca -->|core, spike| tables
+    frip -->|peaks| tables
+    finger -->|qc| tables

@@ -15,7 +15,7 @@ compatibility: >-
   required for HTML/PDF rendering; pdflatex or xelatex for PDF. Local filesystem only.
 metadata:
   author: Wojciech Rosikiewicz <rosikiewicz@gmail.com>
-  version: "1.0.0"
+  version: "1.0.1"
   status: draft
   last_reviewed: "2026-07-22"
 allowed-tools: shell python

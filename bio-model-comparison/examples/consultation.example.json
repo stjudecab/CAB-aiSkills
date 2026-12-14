@@ -1,0 +1,137 @@
+{
+  "title": "Chromatin accessibility across conditions (synthetic example)",
+  "date": "2026-12-14",
+  "problem": "Study chromatin accessibility differences between two conditions",
+  "tldr": {
+    "bullets": [
+      "This is a describing question.",
+      "A count-based baseline comes first."
+    ],
+    "bottom_line": "Try the baseline, then one embedding model."
+  },
+  "restated": {
+    "text": "Synthetic restatement.",
+    "address": {
+      "input": "ATAC-seq peaks x samples",
+      "output": "differential accessibility"
+    },
+    "question_type": "describing",
+    "assumptions": [
+      "bulk ATAC-seq"
+    ],
+    "missing": [
+      "replicate count"
+    ]
+  },
+  "verdict": {
+    "rating": "maybe, but contested",
+    "text": "Illustrative verdict."
+  },
+  "ladder": [
+    {
+      "order": 0,
+      "tier": "Rung 0",
+      "candidate": "Count model baseline",
+      "fit": "standard",
+      "risk": "none",
+      "first_find": "replicate count"
+    },
+    {
+      "order": 1,
+      "tier": "Tier 3",
+      "candidate": "ExampleFM-A",
+      "fit": "modality",
+      "risk": "distance from training data",
+      "first_find": "does it beat the baseline"
+    }
+  ],
+  "cards": [
+    {
+      "name": "ExampleFM-A",
+      "provisional": true,
+      "description": "Fictitious single-cell model (synthetic example).",
+      "address": {
+        "input": "single-cell ATAC",
+        "output": "cell embedding",
+        "not_covered": "condition effects"
+      },
+      "why": "matches the input modality",
+      "language_lens": {
+        "vocabulary": {
+          "text": "one token per gene, ordered by expression",
+          "means": "magnitude is discarded"
+        },
+        "grammar": {
+          "text": "co-expression patterns",
+          "means": "a good score may reflect a shortcut"
+        },
+        "corpus": {
+          "text": "not reported",
+          "means": "coverage of your tissue is unknown"
+        },
+        "embedding": {
+          "text": "one vector per cell",
+          "means": "reusable as features for a simple classifier"
+        }
+      },
+      "design": {
+        "data": "illustrative",
+        "architecture": "illustrative",
+        "training": "illustrative",
+        "evaluation": "illustrative",
+        "post_analysis": "illustrative"
+      },
+      "evidence": {
+        "authors_report": [
+          "illustrative claim"
+        ],
+        "independent": []
+      },
+      "breaks": [
+        "new tissue",
+        "new platform"
+      ],
+      "paper": "Synthetic example; search by title"
+    }
+  ],
+  "start": {
+    "recommendation": "Run the baseline first.",
+    "priority": [
+      1,
+      3,
+      10
+    ],
+    "why_priority": "Illustrative."
+  },
+  "custom_build": {
+    "text": "Not needed yet.",
+    "reusable": [
+      "embeddings plus a small probe"
+    ],
+    "customize_first": "evaluation"
+  },
+  "brief": {
+    "1": "section 1 (synthetic)",
+    "2": "section 2 (synthetic)",
+    "3": "section 3 (synthetic)",
+    "4": "section 4 (synthetic)",
+    "5": [
+      "0. Baseline: count model",
+      "1. ExampleFM-A"
+    ],
+    "6": "section 6 (synthetic)",
+    "7": "section 7 (synthetic)",
+    "8": "section 8 (synthetic)",
+    "9": "section 9 (synthetic)",
+    "10": "section 10 (synthetic)",
+    "11": "section 11 (synthetic)",
+    "12": "section 12 (synthetic)"
+  },
+  "papers": [
+    {
+      "model": "ExampleFM-A",
+      "citation": "Synthetic example",
+      "url": ""
+    }
+  ]
+}

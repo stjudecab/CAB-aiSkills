@@ -2,6 +2,24 @@
 
 Newest entries first.
 
+## 2026-12-14
+
+- **`bioinformatics-reporting` 1.0.1**: `skill_env.py` now detects its venv by `sys.prefix` and activates it; it previously matched the host Python through the venv symlink and skipped the venv.
+- **`colorblind-sim` 0.1.1**: fixed the environment helpers: `ensure_env.sh --print-python` no longer mixes pip output into stdout on first build, the venv is built only with Python 3.10+, and the skill now runs when started from an old host Python (3.6) by re-executing into its venv.
+- Added eleven skills ported from a private standalone collection (renamed without the `-std` suffix; private paths, internal names and site-specific setup removed; per-skill README badge, `references/citations.md`, Attribution section and persistent environment helpers added):
+  - **`batch-effect-correction`**: ComBat / ComBat-Seq / limma batch correction with R and Python CLIs; fixed ComBat-Seq on current InMoose and the R CLI's hyphenated options; Python ComBat-Seq output matches R `sva::ComBat_seq`.
+  - **`merge-bigwig-average`**: replicate bigWig averaging with UCSC kent tools; new Python wrapper with the run audit trail; fixed `merge_bigwig.sh -h` and missing-tool handling.
+  - **`igenomes-reference`**: Illumina / AWS iGenomes lookup; downloads only after `--confirmDownload`, with safe extraction.
+  - **`motif-seqkit-locate`**: new runnable `motif_locate.py` (seqkit locate → 0-based BED6, optional merge, hit summary), coordinates checked against seqkit output.
+  - **`nf-metro-workflow-diagram`**: nf-metro workflow maps; examples anonymised.
+  - **`bio-model-comparison`**: Knowledge Boundary model briefs and consultations; the framework is credited to Cai et al., arXiv:2611.17015, in the README, SKILL.md, citations and both HTML reports.
+  - **`methylation-benchmark`**: methylation-call benchmarking with the CAB-aiSkills logo in the report sidebar.
+  - **`peak-qc-evaluation`**, **`expression-qc-evaluation`**, **`methylation-qc-evaluation`**: QC verdict skills that now accept outputs of any pipeline (sample manifest, metrics-table column synonyms incl. MultiQC, auto-detected CAB layouts); missing metrics give INCONCLUSIVE, never a pass. The methylation QC report now shows the CAB-aiSkills logo.
+  - **`skill-forge`**: evidence-linked skill reconstruction and packaging; originally designed at the KIDS26 biohackathon (team project *AutoCAB: Turning Everyday Scientific Workflows into Reusable AI Agent Skills*); the codebase config folder is now `skill-codebases/` (env vars `SKILL_FORGE_CBD_CONFIG`, `SKILL_FORGE_AGENT`).
+- Shared `record_run.py` run recorder (used by eight of the new skills) now also writes the repository-standard `run_metadata.json`.
+- Shared QC dashboard core bumped to 1.0.1 (wording only) and re-synced across the three QC skills and `methylation-benchmark`.
+- Updated README, AUTHORS and attribution docs.
+
 ## 2026-07-22
 
 - Added **`bioinformatics-reporting`** skill: Quarto-first standalone reporting from existing bioinformatics result directories (RNA-seq, ATAC-seq, ChIP-seq, CUT&RUN/CUT&Tag, methylation, differential/enrichment/overlap/QC, multi-omics collections).

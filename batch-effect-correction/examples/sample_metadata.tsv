@@ -1,0 +1,9 @@
+sample	batch	group
+s1	runA	control
+s2	runA	control
+s3	runA	treated
+s4	runA	treated
+s5	runB	control
+s6	runB	control
+s7	runB	treated
+s8	runB	treated

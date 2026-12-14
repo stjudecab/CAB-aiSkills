@@ -1,0 +1,10 @@
+# Persistent env: bash scripts/ensure_env.sh
+# Cache: ~/.cache/cursor-skills/methylation-qc-evaluation/venv/
+# Interpreter: Python 3.10-3.12 (numpy 2.2 needs >= 3.10; matplotlib 3.8.4 has no wheels for 3.13).
+# Pinned because rule results, cached CpG statistics and figures were validated with these versions.
+numpy==2.2.6
+pandas==2.3.3
+matplotlib==3.8.4
+pytest==9.0.2
+# matplotlib 3.8.4 calls pyparsing APIs that pyparsing 3.3 deprecates (warnings at import); keep below 3.3.
+pyparsing<3.3
