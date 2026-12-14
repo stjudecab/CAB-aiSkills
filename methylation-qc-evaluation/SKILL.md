@@ -5,7 +5,7 @@ license: CC-BY-NC-SA-4.0
 compatibility: "Python 3.10-3.12 with numpy, pandas, matplotlib and pytest in a persistent venv (bash scripts/ensure_env.sh; cache ~/.cache/cursor-skills/methylation-qc-evaluation/venv/; environment.yml is an equivalent Conda spec). Local filesystem only; no network after setup. MethylDackel, Bismark, Picard and samtools are optional and only named as gap-filling commands, never run."
 metadata:
   author: Wojciech Rosikiewicz <rosikiewicz@gmail.com>
-  version: "0.4.0"
+  version: "0.5.0"
   status: draft
   generated_by: skill-forge
   last_reviewed: "2026-12-14"
@@ -68,13 +68,17 @@ Sheet/manifest options: `NAME`, `ROLE` (`sample` | `control_library`), `INCLUDED
    TAPS paper, Illumina DRAGEN 5-base, Ziller 2015), C CAB standard (97% non-CpG conversion; typical values of the
    TwistBFX column reference), V community practice (capped at WARN), L lab default awaiting review, I informational.
    Never present a V or L line as a consortium standard.
-2. INCONCLUSIVE is not a pass. A core rule (depth or target depth, mapping rate, non-CpG conversion) whose metric is missing
+2. INCONCLUSIVE is not a pass. A core rule (depth or target depth, mapping rate, non-CpG conversion or background) whose metric is missing
    prevents GOOD. A metric no input provides is reported as not assessed, never filled with a default.
 3. PROTOCOL and SCOPE come from the reviewed sheet or manifest; missing or unknown values stop the run (exit 2).
    `propose-sheet` / `propose-manifest` write drafts with an `INFERRED` column that the run refuses until a human removes it.
 4. Control expectations are never guessed: they come from `--controls` or `--controlProfile`. phiX is never a conversion control.
-5. Conversion is judged on non-CpG cytosines against the CAB standard (>= 97% conversion, i.e. non-CpG methylation <= 3%);
-   below it is a critical FAIL (grade C). Lambda-type kit controls use the stricter `ctrl_unmeth_kit` lines.
+5. Bisulfite / EM-seq: conversion is judged on non-CpG cytosines against the CAB standard (>= 97% conversion, i.e. non-CpG
+   methylation <= 3%); below it is a critical FAIL (grade C). Lambda-type kit controls use the stricter `ctrl_unmeth_kit` lines.
+   TAPS / 5-base convert modified cytosines, so non-CpG cytosines are never conversion targets: the same 3% line is applied as
+   a false-positive background (`background_noncpg`), never reported as conversion. Their conversion is judged only on a
+   CpG-methylated control with declared expectations (`ctrl_meth`); without one the inventory lists `modc_conversion` as
+   missing and the verdict is capped at ACCEPTABLE.
 6. Never claim a test was run that was not: the evidence inventory labels every test per sample AVAILABLE, DERIVED,
    DERIVED_FAILED, MISSING_RUNNABLE, MISSING_NEEDS_INPUT, NOT_APPLICABLE or AVAILABLE_NOT_PARSED.
 7. Never name the atypical replicate from two samples; no outlier is named from fewer than three.
@@ -119,6 +123,9 @@ Sheet/manifest options: `NAME`, `ROLE` (`sample` | `control_library`), `INCLUDED
    of CPU per 45x whole-genome sample, under 1 GB per worker; 10 samples took 29 min with 8 threads) and cached in `qc/derived/context_cache.json`; `--threads N` reads N at
    once, `--contextConversion off` skips them. On a batch scheduler request `--threads` cores and the total memory (about
    7 GB was observed for ~200 samples, 13 GB for 10 whole-genome samples); split very large cohorts into batches.
+   To rerun into a new folder (for example after a skill update) without rereading the tables, copy the previous run's
+   `qc/derived/` into the new `--outDir` first: caches are keyed by input path, size, mtime and parameters and are reused
+   only when all match (10 WGS samples: 17 s instead of 46 min).
 7. **Verify**: exit 0; `qc/QC_report.html`, `qc/summary.json`, `qc/tables/*.tsv` and `qc/logs/mqc.log` exist; scan the log for
    WARNING/ERROR (missing metrics are expected warnings and must be reported); with the recorder, `finalize` and `validate`.
 8. **Report**: run directory, layout, column mapping, verdict counts, flagged samples with reasons, missing evidence,
@@ -183,6 +190,7 @@ Illumina DRAGEN, Ziller et al. 2015; Bismark, MethylDackel, Biscuit, Picard, Qua
 - Missing core evidence yields INCONCLUSIVE, never GOOD; missing metrics are named in the report and log.
 - Every limit has an evidence grade; grade V is capped at WARN and grade I never changes a verdict.
 - Controls are judged only against user-given expectations; phiX is never a conversion control.
+- TAPS / 5-base reports never call the non-CpG level "conversion"; their conversion comes from a methylated control or is listed as unverified.
 - Unjudged controls far (>= 20 points) from the other samples' median are named as an informational finding, never a verdict.
 - Replicate verdicts never name the bad replicate from two samples.
 - `run_metadata.json`, `qc/logs/mqc.log` and the deliverables exist; no unexplained WARNING/ERROR in the log.
@@ -197,7 +205,9 @@ Illumina DRAGEN, Ziller et al. 2015; Bismark, MethylDackel, Biscuit, Picard, Qua
 - **`occur in more than one row`**: prepare a one-row-per-sample table under `prepared/`.
 - **`cannot read per-CpG counts`**: give a table with methylated/unmethylated counts (MethylDackel bedGraph, Bismark `.cov`
   or `CpG_report`, Biscuit CpG bed) or set `cpg_format`.
-- **No control expectations**: controls are shown, not judged; ask which controls the kit used.
+- **No control expectations**: controls are shown, not judged; ask which controls the kit used. For TAPS / 5-base this also
+  leaves conversion unverified (verdicts capped at ACCEPTABLE): ask which spike-in is CpG-methylated (for example M.SssI-treated
+  lambda or pUC19) and pass it with `--controls`.
 - **Lambda methylated and pUC19 unmethylated**: dataset finding; confirm the control design, do not swap labels.
 - **CpG table unreadable**: inventory shows DERIVED_FAILED; verdicts use the remaining evidence.
 - **CHG / CHH bedGraph unreadable** (corrupt gzip, no rows): `context_conversion` is DERIVED_FAILED for that sample and

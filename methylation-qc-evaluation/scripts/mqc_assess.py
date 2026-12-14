@@ -13,6 +13,9 @@
 
 Grade V lines are capped at WARN, grade I never changes a verdict, and a core rule that cannot be evaluated gives INCONCLUSIVE.
 Rules apply per PROTOCOL and SCOPE from the reviewed sample sheet; protocol overrides replace warn/fail lines.
+TAPS and Illumina 5-base convert modified cytosines: their non-CpG level is a false-positive background
+(``background_noncpg``), conversion is judged only on a CpG-methylated control (``ctrl_meth``), and a sample without one
+is capped at ACCEPTABLE.
 """
 
 from __future__ import annotations
@@ -22,6 +25,11 @@ import math
 import pandas as pd
 
 from mqc_common import is_missing
+
+# chemistries that convert modified cytosines (unmodified C stays C): non-CpG calls cannot show conversion
+DIRECT_PROTOCOLS = ("taps", "5base")
+MODC_UNVERIFIED = ("No judged CpG-methylated control: conversion of modified cytosines is unverified for this chemistry "
+                   "(non-CpG cytosines cannot show it). Verdict capped at ACCEPTABLE.")
 
 
 def effective_rule(rule: dict, protocol: str) -> dict:
@@ -132,14 +140,15 @@ def evaluate_samples(vals: pd.DataFrame, sheet: pd.DataFrame, rules_doc: dict) -
             rule = effective_rule(base, proto)
             value = vals.loc[s, rule["metric"]] if rule["metric"] in vals.columns else float("nan")
             extra = {}
-            if rule["id"] == "conversion_noncpg":
+            if rule["id"] in ("conversion_noncpg", "background_noncpg"):
                 if sheet.loc[s, "CH_METHYLATION_EXPECTED"] == "yes":
                     continue
                 extra["conv"] = 100.0 - value if not is_missing(value) else float("nan")
+            modc_check = rule["id"] == "ctrl_meth" and proto in DIRECT_PROTOCOLS and not control_library
             if rule["id"] == "cpg_global":
                 lo, hi = sheet.loc[s, "EXPECTED_CPG_MIN"], sheet.loc[s, "EXPECTED_CPG_MAX"]
                 extra = {"low": rule["warnLow"] if is_missing(lo) else lo, "high": rule["warnHigh"] if is_missing(hi) else hi}
-            if rule["id"].startswith(("ctrl_", "mbias")) and is_missing(value):
+            if rule["id"].startswith(("ctrl_", "mbias")) and is_missing(value) and not modc_check:
                 continue  # optional evidence: evaluated only when present (reported in the inventory)
             if rule["id"] in ("trim_retention", "properly_paired") and is_missing(value):
                 continue
@@ -148,6 +157,8 @@ def evaluate_samples(vals: pd.DataFrame, sheet: pd.DataFrame, rules_doc: dict) -
             if rule["id"] == "cpg_ge10" and "cpg_baseline_absolute" in vals.columns and not bool(vals.loc[s, "cpg_baseline_absolute"]):
                 rule = {**rule, "warn": None, "fail": None, "grade": "I"}  # relative (run-union) baseline: shown, not judged
             res = judge(rule, value, failcap, extra)
+            if modc_check and res["status"] == "NA":
+                res["message"] = MODC_UNVERIFIED
             if info_only:
                 res["missing"] = False
                 if res["status"] in ("PASS", "WARN", "FAIL"):
@@ -159,6 +170,9 @@ def evaluate_samples(vals: pd.DataFrame, sheet: pd.DataFrame, rules_doc: dict) -
             results.append(res)
             long_rows.append({"sample": s, **{k: res[k] for k in ("rule", "status", "grade", "severity", "value", "limit", "message", "source")}})
         v, counts = verdict(results)
+        if v == "GOOD" and proto in DIRECT_PROTOCOLS and not control_library and \
+                not any(r["rule"] == "ctrl_meth" and r["status"] in ("PASS", "WARN", "FAIL") for r in results):
+            v = "ACCEPTABLE"  # conversion of modified cytosines unverified
         if control_library and not any(r["status"] in ("PASS", "WARN", "FAIL") for r in results):
             v = "INCONCLUSIVE"  # no control evidence to judge
         issues = sorted([r for r in results if r["status"] in ("FAIL", "WARN")],
@@ -202,12 +216,23 @@ def dataset_findings(metrics: pd.DataFrame, verdicts: pd.DataFrame, groups: pd.D
     if sheet["INCLUDED"].eq("no").any():
         f.append({"scope": "analysis scope", "message": f"Evaluated but marked INCLUDED=no: {', '.join(sheet.loc[sheet['INCLUDED'] == 'no', 'NAME'])}."})
     have_ctrl = metrics[["ctrl_unmeth_kit_max", "ctrl_meth_min"]].notna().any().any()
-    if not have_ctrl:
-        msg = ("No kit conversion control (unmethylated and/or methylated) was evaluated. Conversion rests on the non-CpG "
-               "measurement (CAB standard: conversion >= 97%).")
-        if not has_control_expectations:
-            msg += " No control expectations were given (--controls or --controlProfile), so controls found in the delivery are shown but not judged."
-        f.append({"scope": "conversion", "message": msg})
+    no_exp = (" No control expectations were given (--controls or --controlProfile), so controls found in the delivery are shown "
+              "but not judged.") if not has_control_expectations else ""
+    direct = sheet["PROTOCOL"].isin(DIRECT_PROTOCOLS) & sheet["ROLE"].eq("sample")
+    if not have_ctrl and (~sheet["PROTOCOL"].isin(DIRECT_PROTOCOLS)).any():
+        msg = ("No kit conversion control (unmethylated and/or methylated) was evaluated. For bisulfite / EM-seq samples conversion "
+               "rests on the non-CpG measurement (CAB standard: conversion >= 97%).")
+        f.append({"scope": "conversion", "message": msg + no_exp})
+    if direct.any():
+        unverified = [sheet.loc[s, "NAME"] for s in sheet.index[direct] if s in metrics.index and is_missing(metrics.loc[s, "ctrl_meth_min"])]
+        msg = ("TAPS / 5-base convert modified cytosines and leave unmodified ones, so the non-CpG level of these samples is a "
+               "false-positive background (rule background_noncpg), not conversion efficiency; a library whose conversion failed "
+               "would still show a low non-CpG level. Conversion of modified cytosines is measured only on a CpG-methylated control "
+               "(rule ctrl_meth).")
+        if unverified:
+            msg += (f" No methylated control was judged for {len(unverified)} of {int(direct.sum())} sample(s), so conversion is "
+                    "unverified and their verdicts are capped at ACCEPTABLE.")
+        f.append({"scope": "conversion", "message": msg + no_exp})
     if control_polarity_note:
         f.append({"scope": "controls", "message": control_polarity_note})
     miss = inventory[inventory["status"].isin(["MISSING_RUNNABLE", "MISSING_NEEDS_INPUT"])]["test"].unique().tolist()

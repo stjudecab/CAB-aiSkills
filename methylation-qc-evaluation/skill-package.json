@@ -338,6 +338,30 @@
       "versionConstraint": null
     },
     {
+      "bundlePath": "tests/test_context_and_controls.py",
+      "environmentPackage": null,
+      "evidenceIds": [],
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "context-and-control-tests",
+      "notes": "Tests of CHG/CHH derivation from bedGraphs (counts, exclusions, cache, failures) and of the unjudged-control outlier finding.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
+      "bundlePath": "tests/test_taps_conversion.py",
+      "environmentPackage": null,
+      "evidenceIds": [],
+      "install": null,
+      "kind": "custom_standalone",
+      "licenseStatus": "approved",
+      "name": "taps-conversion-tests",
+      "notes": "Tests of the TAPS / 5-base conversion logic: non-CpG background rule, methylated-control conversion, ACCEPTABLE cap, modc_conversion inventory.",
+      "required": true,
+      "versionConstraint": null
+    },
+    {
       "bundlePath": "assets/logo.svg",
       "environmentPackage": null,
       "evidenceIds": [],
@@ -404,5 +428,5 @@
   },
   "runtimeRecordSchemaVersion": "1.0",
   "schemaVersion": "1.0",
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

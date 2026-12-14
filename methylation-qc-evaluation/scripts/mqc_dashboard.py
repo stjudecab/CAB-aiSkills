@@ -103,7 +103,7 @@ DESC = {
  "replicate_pearson": "Pearson correlation of CpG methylation with the least similar replicate of the same group (CpGs covered in both).",
  "chg_pct": "Methylation at CHG cytosines (from a Bismark report or derived from a CHG bedGraph); near zero after complete conversion except in plants and some neurons.",
  "chh_pct": "Methylation at CHH cytosines; the most sensitive non-conversion readout in mammalian DNA.",
- "noncpg_pct": "Methylation at CHG and CHH cytosines, which are almost always unmodified: a direct measure of non-conversion. CAB standard: at most 3%.",
+ "noncpg_pct": "Methylation at CHG and CHH cytosines, which are almost always unmodified. Bisulfite / EM-seq: a direct measure of non-conversion. TAPS / 5-base (which convert modified cytosines): a false-positive background, not conversion; conversion needs a CpG-methylated control. CAB standard: at most 3%.",
  "ctrl_unmeth_kit_max": "Methylation of the unmethylated kit control (lambda); should be near 0 if conversion worked.",
  "ctrl_unmeth_generic_max": "Methylation of an unmethylated generic reference (for example E. coli); can include mismapped human reads.",
  "ctrl_meth_min": "Methylation of the CpG-methylated kit control (pUC19); should be near 100% (96-98% expected).",

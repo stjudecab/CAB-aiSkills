@@ -432,7 +432,9 @@ def run(args) -> dict:
                   "meth_distribution": all(ok.values()) if ok else False,
                   "replicate_concordance": (all(ok.values()) and len(ok) > 1) if ok else False,
                   "context_conversion": ctx_ok}
-    inventory = inp.build_inventory(dl, list(sheet.index), dl.spikes is not None, derived_ok, bool((sheet["SCOPE"] == "targeted").any()))
+    modc = {s: not is_missing(metrics.loc[s, "ctrl_meth_min"]) for s in sheet.index
+            if sheet.loc[s, "PROTOCOL"] in assess.DIRECT_PROTOCOLS and sheet.loc[s, "ROLE"] == "sample"}
+    inventory = inp.build_inventory(dl, list(sheet.index), dl.spikes is not None, derived_ok, bool((sheet["SCOPE"] == "targeted").any()), modc)
     if args.skipCpg:  # derived tests were not attempted
         inventory.loc[inventory["test"].isin(["cpg_coverage", "meth_distribution", "replicate_concordance"]), "status"] = "MISSING_RUNNABLE"
     if args.contextConversion == "off":
@@ -446,7 +448,7 @@ def run(args) -> dict:
         findings.append({"scope": "controls", "message": outlier})
     if ctx_counts:
         findings.append({"scope": "conversion", "message": f"CHG and CHH methylation derived from the per-context bedGraphs for {len(ctx_counts)} sample(s) "
-                         "(nuclear contigs; chrM and spike-in/technical contigs left out). Shown per context; the conversion rule still uses the "
+                         "(nuclear contigs; chrM and spike-in/technical contigs left out). Shown per context; the non-CpG rule still uses the "
                          "delivered non-CpG value when there is one."})
     if ctx_findings:
         findings.append({"scope": "conversion", "message": "Delivered non-CpG methylation differs by more than 0.5 percentage points from the "

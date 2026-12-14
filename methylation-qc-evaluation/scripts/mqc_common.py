@@ -20,7 +20,7 @@ import re
 from pathlib import Path
 
 SKILL_NAME = "methylation-qc-evaluation"
-SKILL_VERSION = "0.4.0"
+SKILL_VERSION = "0.5.0"
 
 OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#000000"]
 VERDICT_ORDER = ["POOR", "CAUTION", "INCONCLUSIVE", "ACCEPTABLE", "GOOD"]

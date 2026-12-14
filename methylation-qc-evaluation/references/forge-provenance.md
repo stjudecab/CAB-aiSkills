@@ -15,7 +15,8 @@ scenario has been observed. Run-level provenance comes from `scripts/record_run.
 
 - Created with `skill-forge` (version 0.1.0, 2026-11-19) as a standalone skill; ported to CAB-aiSkills as version 0.3.0
   (2026-12-14), where the pipeline-agnostic manifest / metrics-table route and the report logo were added; 0.4.0 (2026-12-14) derives
-  CHG / CHH from bedGraphs and flags outlying unjudged controls.
+  CHG / CHH from bedGraphs and flags outlying unjudged controls. 0.5.0 (2026-12-14) separates the TAPS / 5-base non-CpG
+  background from conversion, which is judged on a methylated control.
 - All code was written for this skill by the author and is bundled; public tools (numpy, pandas, matplotlib, pytest) are
   declared in `requirements.txt` / `environment.yml`, not vendored. Gap-filling tools (MethylDackel, Bismark, Picard,
   samtools) are only named in the evidence inventory and never run by the skill.

@@ -57,7 +57,7 @@ bash $SKILL/scripts/run_with_skill_env.sh $SKILL/scripts/mqc.py evaluate --deliv
   --rules $SKILL/assets/rules.json --outDir "$RUN/qc" --threads 4
 ```
 
-CHG / CHH methylation (non-CpG conversion) is derived from delivered CHG and CHH bedGraphs when no report gives it
+CHG / CHH methylation (non-CpG context) is derived from delivered CHG and CHH bedGraphs when no report gives it
 (`--contextConversion auto`, the default; `--threads` reads several at once, results are cached in `qc/derived/`).
 
 Open `$RUN/qc/QC_report.html`. The run log is `$RUN/qc/logs/mqc.log`; wrap runs in `scripts/record_run.py` for the full

@@ -97,11 +97,11 @@ preseq) never fill alignment metrics.
 | `sequencing_depth` | X | `depth` (core, wgs) | `mean_coverage`, `mean_depth`, `qualimap_mean_coverage`, `mean_coveragedata` |
 | `methylation_percentage_CpG_nuclear` | % | `cpg_global` | `methylation_percentage_cpg_nuclear` (else filled from `_CpG_all`, labelled "all contigs") |
 | `methylation_percentage_CpG_all` | % | global CpG (all contigs) | `cpg_methylation_pct`, `percent_cpg_meth`, `bismark_percent_cpg_meth`, `c_methylated_in_cpg_context` |
-| `methylation_percentage_nonCpG` | % | `conversion_noncpg` (core) | `noncpg_methylation_pct`, `ch_methylation_pct`; `noncpg_conversion_pct` (100 - value) |
+| `methylation_percentage_nonCpG` | % | `conversion_noncpg` (bs, emseq) / `background_noncpg` (taps, 5base) (core) | `noncpg_methylation_pct`, `ch_methylation_pct`; `noncpg_conversion_pct` (100 - value) |
 | `methylation_percentage_CHG`, `..._CHH` | % | CHG / CHH (informational); non-CpG fallback | `percent_chg_meth`, `percent_chh_meth`, `chg_methylation_pct`, `chh_methylation_pct` |
 | `average_insert_size`, `median_insert_size` | bp | informational | `mean_insert_size`, `insert_size_median` |
 | `spike_lambda_methylation_pct` | % | `ctrl_unmeth_kit` (with `--controlProfile`/`--controls`) | `lambda_methylation_pct`; `lambda_conversion_pct` (100 - value) |
-| `spike_puc19_methylation_pct` | % | `ctrl_meth` (with expectations) | `puc19_methylation_pct` |
+| `spike_puc19_methylation_pct` | % | `ctrl_meth` (with expectations; TAPS / 5-base conversion) | `puc19_methylation_pct` |
 | `target_on_rate` | fraction | `target_on_rate` | `pct_selected_bases`; `on_target_pct`, `percent_on_target` (x0.01) |
 | `mean_target_coverage` | X | `target_depth` (core, targeted) | `mean_target_coverage`, `on_bait_sequencing_depth` |
 | `pct_target_bases_20x` | fraction | `target_pct_20x` | `pct_target_bases_20x` |

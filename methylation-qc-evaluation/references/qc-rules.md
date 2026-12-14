@@ -28,8 +28,8 @@ not assessed.
 
 - **POOR**: at least one FAIL on a rule with severity 'critical', or two or more FAILs of any severity
 - **CAUTION**: exactly one non-critical FAIL, or three or more WARNs
-- **ACCEPTABLE**: one or two WARNs and no FAIL
-- **GOOD**: no WARN and no FAIL, and every core rule was evaluable
+- **ACCEPTABLE**: one or two WARNs and no FAIL; or a TAPS / 5-base sample that would be GOOD but has no judged CpG-methylated control (conversion of modified cytosines unverified)
+- **GOOD**: no WARN and no FAIL, every core rule was evaluable and, for TAPS / 5-base, a CpG-methylated control was judged
 - **INCONCLUSIVE**: a core rule could not be evaluated (missing metric) and nothing evaluated so far is FAIL; never GOOD on incomplete evidence
 
 ## Rules
@@ -46,10 +46,11 @@ not assessed.
 | retention | Analysis-ready retention (dedup, properly paired / mapped) | `analysis_ready_retention` | warn 70 (L); fail 50 (L) | minor |  | bs,emseq,taps,5base; wgs,targeted |
 | trim_retention | Reads retained after trimming | `trim_retention_pct` | warn 80 (C); fail 70 (C) | minor |  | bs,emseq,taps,5base; wgs,targeted |
 | chrM | Mitochondrial read fraction | `chrM_pct` | warn 5 (C); fail 10 (C) | minor |  | bs,emseq,taps,5base; wgs,targeted |
-| conversion_noncpg | Non-CpG (CHG+CHH) methylation: conversion (CAB standard: >=97%) | `noncpg_pct` | fail 3 (C) | critical | yes | bs,emseq,taps,5base; wgs,targeted |
+| conversion_noncpg | Non-CpG (CHG+CHH) methylation: conversion (CAB standard: >=97%) | `noncpg_pct` | fail 3 (C) | critical | yes | bs,emseq; wgs,targeted |
+| background_noncpg | Non-CpG (CHG+CHH) modified calls: false-positive background (TAPS / 5-base; not conversion) | `noncpg_pct` | fail 3 (C) | critical | yes | taps,5base; wgs,targeted |
 | ctrl_unmeth_kit | Unmethylated kit control (e.g. lambda): residual methylation | `ctrl_unmeth_kit_max` | warn 1 (B); fail 2 (L) | critical |  | bs,emseq,taps,5base; wgs,targeted |
 | ctrl_unmeth_generic | Unmethylated generic bacterial/phage reference (E. coli, phiX): residual methylation | `ctrl_unmeth_generic_max` | warn 2 (V); fail 5 (V) | minor |  | bs,emseq,taps,5base; wgs,targeted |
-| ctrl_meth | CpG-methylated control (e.g. pUC19): methylation retained | `ctrl_meth_min` | warn 95 (B); fail 85 (L) | major |  | bs,emseq,taps,5base; wgs,targeted |
+| ctrl_meth | CpG-methylated control (e.g. pUC19): methylation retained (TAPS / 5-base: modified-C conversion) | `ctrl_meth_min` | warn 95 (B); fail 85 (L) | major |  | bs,emseq,taps,5base; wgs,targeted |
 | ctrl_pct | Graded methylation standards (Zymo-style amplicons): deviation from expected | `ctrl_pct_maxdev` | warn 5 (L); fail 10 (L) | major |  | bs,emseq,taps,5base; wgs,targeted |
 | cpg_global | Global nuclear CpG methylation | `cpg_nuclear_pct` | outside 30-70 (WARN, C) | minor |  | bs,emseq,taps,5base; wgs |
 | cpg_ge10 | Fraction of baseline CpGs covered at >=10x | `cpg_ge10_frac` | warn 0.6 (L); fail 0.3 (L) | minor |  | bs,emseq,taps,5base; wgs |
@@ -67,6 +68,7 @@ not assessed.
 ## Protocol overrides
 
 - **mapping_rate / bs**: warn 60, fail 40. Bisulfite damage lowers unique mapping; 60% is a common lower bound for directional WGBS (community practice).
+- **ctrl_meth / taps, 5base**: note only. For TAPS / 5-base this is the conversion efficiency of modified cytosines, which non-CpG cytosines cannot measure; a sample without a judged methylated control is listed as not evaluated here and its verdict is capped at ACCEPTABLE.
 - **mapping_rate / taps**: warn 75, fail 50. TAPS keeps unmodified cytosines, so it maps like ordinary DNA-seq (Liu 2019; Nat Commun 2021 report improved mapping vs BS).
 
 ## Sources and decision aids
@@ -123,8 +125,13 @@ not assessed.
 
 ### conversion_noncpg: Non-CpG (CHG+CHH) methylation: conversion (CAB standard: >=97%)
 
-- Source (C): CAB standard (confirmed by CAB 2026-11-19): conversion of at least 97% measured on non-CpG cytosines, i.e. non-CpG methylation of at most 3%; the 3% already allows for the small natural residual methylation of non-CpG cytosines. Applies to all protocols (for TAPS and 5-base the same reading is a false-positive rate; Liu 2019 observed 0.23%). Higher-purity limits quoted elsewhere (NEB lambda <=0.5-1%, CAB spike gate >=99%) apply to dedicated unmethylated controls, not to this genome-wide proxy. Skipped when CH_METHYLATION_EXPECTED=yes (neurons, ES cells, plants).
+- Source (C): CAB standard (confirmed by CAB 2026-11-19): conversion of at least 97% measured on non-CpG cytosines, i.e. non-CpG methylation of at most 3%; the 3% already allows for the small natural residual methylation of non-CpG cytosines. Bisulfite and EM-seq convert unmodified cytosines, so a non-CpG cytosine still read as C is a conversion failure; for TAPS and 5-base, which convert modified cytosines, see background_noncpg. Higher-purity limits quoted elsewhere (NEB lambda <=0.5-1%, CAB spike gate >=99%) apply to dedicated unmethylated controls, not to this genome-wide proxy. Skipped when CH_METHYLATION_EXPECTED=yes (neurons, ES cells, plants).
 - Decision aid: Check the unmethylated spike-in (lambda) and CHH/CHG separately; for FFPE or low-input material consider damage-related artefacts; repeat conversion if the control agrees.
+
+### background_noncpg: Non-CpG (CHG+CHH) modified calls: false-positive background (TAPS / 5-base; not conversion)
+
+- Source (C): TAPS and Illumina 5-base convert modified cytosines (5mC, and 5hmC in TAPS) and leave unmodified ones as C, so non-CpG cytosines (almost all unmodified) are never conversion targets: a modified call there is a false positive (DNA damage or deamination, sequencing error, SNPs, true CH methylation) and says nothing about whether modified cytosines were converted (Liu 2019: 0.23% false-positive conversion of unmodified C; 96.5% conversion measured separately on a CpG-methylated control). Limit: the CAB 3% non-CpG standard (confirmed 2026-11-19), kept as the background ceiling. Conversion of modified cytosines is judged by ctrl_meth. Skipped when CH_METHYLATION_EXPECTED=yes (neurons, ES cells, plants).
+- Decision aid: High background inflates methylation levels: check the unmethylated control (lambda), DNA damage (FFPE, low input) and CHG versus CHH; a low background does not show that conversion worked.
 
 ### ctrl_unmeth_kit: Unmethylated kit control (e.g. lambda): residual methylation
 
@@ -136,7 +143,7 @@ not assessed.
 - Source (V): Unmethylated at CpG by biology, but reads on non-kit references may include mismapped human reads; community practice, capped at WARN.
 - Decision aid: Check coverage and MAPQ of the control reads; compare with the kit control before suspecting conversion.
 
-### ctrl_meth: CpG-methylated control (e.g. pUC19): methylation retained
+### ctrl_meth: CpG-methylated control (e.g. pUC19): methylation retained (TAPS / 5-base: modified-C conversion)
 
 - Source (B): NEB EM-seq FAQ: CpG-methylated pUC19 reads 96-98% (100% is not expected); TAPS: 96.5% of mC converted on CpG-methylated lambda (Liu 2019). DRAGEN 5-base: a high methylated-control value indicates good quality (no number published). The 85% FAIL line is the acceptable-retention default of the CAB internal spike-in QC defaults (lab SOP default, grade L).
 - Decision aid: Low values mean protection/oxidation or 5mC detection is incomplete; do not trust absolute methylation levels.

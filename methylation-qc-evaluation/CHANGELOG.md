@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-14 (0.5.0)
+
+- TAPS and Illumina 5-base convert modified cytosines, so their non-CpG level no longer counts as conversion: the new
+  rule `background_noncpg` (core, critical, same 3% CAB line) reports it as a false-positive background, and
+  `conversion_noncpg` now applies to bisulfite and EM-seq only.
+- TAPS / 5-base conversion is judged only on a CpG-methylated control with declared expectations (`ctrl_meth`). Without
+  one, `ctrl_meth` is listed as not evaluated ("conversion of modified cytosines unverified"), the verdict is capped at
+  ACCEPTABLE, the new inventory test `modc_conversion` is MISSING_NEEDS_INPUT (NOT_APPLICABLE for bisulfite / EM-seq),
+  and a dataset finding explains why. The "conversion rests on the non-CpG measurement" finding is shown only for
+  bisulfite / EM-seq samples.
+- SKILL.md documents reusing a previous run's `qc/derived/` caches for a fast rerun into a new folder.
+- Verdict policy, `references/qc-rules.md`, `references/input-contract.md`, SKILL.md hard rule 5 and the dashboard
+  metric help updated; new tests `tests/test_taps_conversion.py` (5); both 0.4.0 and 0.5.0 test files registered in
+  `skill-package.json`.
+
 ## 2026-12-14 (0.4.0)
 
 - CHG / CHH methylation is derived per sample from delivered CHG and CHH bedGraphs (TwistBFX `METHYLATION/Coverage_bdg/`

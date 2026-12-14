@@ -421,7 +421,11 @@ CATALOG = [
     ("depth", "Genome-wide (or on-target) sequencing depth", "AVAILABLE", ["table:sequencing_depth"], None),
     ("chrM", "Mitochondrial read fraction", "AVAILABLE", ["table:mapped_to_chrM_prc"], None),
     ("global_cpg", "Global CpG methylation (nuclear)", "AVAILABLE", ["table:methylation_percentage_CpG_nuclear"], None),
-    ("conv_noncpg", "Non-CpG (CHG+CHH) methylation, conversion proxy", "AVAILABLE", ["table:methylation_percentage_nonCpG"], None),
+    ("conv_noncpg", "Non-CpG (CHG+CHH) methylation (BS / EM-seq: conversion proxy; TAPS / 5-base: false-positive background)",
+     "AVAILABLE", ["table:methylation_percentage_nonCpG"], None),
+    ("modc_conversion", "Conversion of modified cytosines on a CpG-methylated control (TAPS / 5-base)", "AVAILABLE", ["modc:"],
+     "spike a CpG-methylated control (for example M.SssI-treated lambda or pUC19) and declare it with --controls or "
+     "--controlProfile; cannot be derived from non-CpG cytosines"),
     ("controls", "Spike-in / technical control methylation", "AVAILABLE", ["file:controls"],
      "needs spiked controls (lambda, pUC19, ...) in the library and their methylation per sample (pipeline spike-in table or "
      "lambda/pUC19 columns in a metrics table); cannot be derived"),
@@ -453,7 +457,8 @@ CATALOG = [
 ]
 
 
-def build_inventory(dl: gen.Delivery, samples: list[str], has_controls: bool, derived_ok: dict[str, bool | dict[str, bool]], scope_targeted: bool) -> pd.DataFrame:
+def build_inventory(dl: gen.Delivery, samples: list[str], has_controls: bool, derived_ok: dict[str, bool | dict[str, bool]], scope_targeted: bool,
+                    modc: dict[str, bool] | None = None) -> pd.DataFrame:
     """One row per (test, sample) saying where the evidence comes from.
 
     Status: AVAILABLE, DERIVED, DERIVED_FAILED, MISSING_RUNNABLE, MISSING_NEEDS_INPUT, NOT_APPLICABLE or AVAILABLE_NOT_PARSED.
@@ -465,6 +470,8 @@ def build_inventory(dl: gen.Delivery, samples: list[str], has_controls: bool, de
         derived_ok (dict[str, bool | dict[str, bool]]): test -> derivation succeeded (DERIVED tests only); a dict maps
             sample -> succeeded for per-sample derivations.
         scope_targeted (bool): At least one targeted sample (target_enrichment applies).
+        modc (dict[str, bool] | None): TAPS / 5-base sample -> a CpG-methylated control was judged (``modc_conversion``);
+            samples not listed are NOT_APPLICABLE.
 
     Returns:
         pd.DataFrame: Columns test, title, sample, status, fill.
@@ -483,10 +490,14 @@ def build_inventory(dl: gen.Delivery, samples: list[str], has_controls: bool, de
                         ok |= not is_missing(num(summary, s, name))
                     elif kind == "file":
                         ok |= has_controls
+                    elif kind == "modc":
+                        ok = bool((modc or {}).get(s))
                     elif kind == "sample":
                         ok |= all(files.get(k) for k in name.split("+") if not k.startswith("input"))
                 have.append(ok)
-            if tid == "target_enrichment" and not scope_targeted:
+            if tid == "modc_conversion":
+                status = "NOT_APPLICABLE" if s not in (modc or {}) else ("AVAILABLE" if have[0] else "MISSING_NEEDS_INPUT")
+            elif tid == "target_enrichment" and not scope_targeted:
                 status = "NOT_APPLICABLE"
             elif tid == "context_conversion" and not is_missing(num(summary, s, "methylation_percentage_CHG")) \
                     and not is_missing(num(summary, s, "methylation_percentage_CHH")):

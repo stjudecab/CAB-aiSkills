@@ -16,8 +16,8 @@
  "verdictPolicy": {
   "POOR": "at least one FAIL on a rule with severity 'critical', or two or more FAILs of any severity",
   "CAUTION": "exactly one non-critical FAIL, or three or more WARNs",
-  "ACCEPTABLE": "one or two WARNs and no FAIL",
-  "GOOD": "no WARN and no FAIL, and every core rule was evaluable",
+  "ACCEPTABLE": "one or two WARNs and no FAIL; or a TAPS / 5-base sample that would be GOOD but has no judged CpG-methylated control (conversion of modified cytosines unverified)",
+  "GOOD": "no WARN and no FAIL, every core rule was evaluable and, for TAPS / 5-base, a CpG-methylated control was judged",
   "INCONCLUSIVE": "a core rule could not be evaluated (missing metric) and nothing evaluated so far is FAIL; never GOOD on incomplete evidence"
  },
  "rules": [
@@ -403,13 +403,44 @@
    "warn": null,
    "fail": 3.0,
    "grade": "C",
-   "source": "CAB standard (confirmed by CAB 2026-11-19): conversion of at least 97% measured on non-CpG cytosines, i.e. non-CpG methylation of at most 3%; the 3% already allows for the small natural residual methylation of non-CpG cytosines. Applies to all protocols (for TAPS and 5-base the same reading is a false-positive rate; Liu 2019 observed 0.23%). Higher-purity limits quoted elsewhere (NEB lambda <=0.5-1%, CAB spike gate >=99%) apply to dedicated unmethylated controls, not to this genome-wide proxy. Skipped when CH_METHYLATION_EXPECTED=yes (neurons, ES cells, plants).",
+   "source": "CAB standard (confirmed by CAB 2026-11-19): conversion of at least 97% measured on non-CpG cytosines, i.e. non-CpG methylation of at most 3%; the 3% already allows for the small natural residual methylation of non-CpG cytosines. Bisulfite and EM-seq convert unmodified cytosines, so a non-CpG cytosine still read as C is a conversion failure; for TAPS and 5-base, which convert modified cytosines, see background_noncpg. Higher-purity limits quoted elsewhere (NEB lambda <=0.5-1%, CAB spike gate >=99%) apply to dedicated unmethylated controls, not to this genome-wide proxy. Skipped when CH_METHYLATION_EXPECTED=yes (neurons, ES cells, plants).",
    "message": "{value:.2f}% non-CpG methylation, i.e. about {conv:.2f}% conversion (CAB standard: conversion >= 97%, non-CpG methylation <= {limit:g}%).",
    "remedy": "Check the unmethylated spike-in (lambda) and CHH/CHG separately; for FFPE or low-input material consider damage-related artefacts; repeat conversion if the control agrees.",
    "applies": {
     "protocol": [
      "bs",
-     "emseq",
+     "emseq"
+    ],
+    "scope": [
+     "wgs",
+     "targeted"
+    ]
+   },
+   "lineGrades": {
+    "fail": "C"
+   },
+   "axis": [
+    0,
+    10
+   ],
+   "refs": []
+  },
+  {
+   "id": "background_noncpg",
+   "title": "Non-CpG (CHG+CHH) modified calls: false-positive background (TAPS / 5-base; not conversion)",
+   "scope": "sample",
+   "metric": "noncpg_pct",
+   "direction": "max",
+   "severity": "critical",
+   "core": true,
+   "warn": null,
+   "fail": 3.0,
+   "grade": "C",
+   "source": "TAPS and Illumina 5-base convert modified cytosines (5mC, and 5hmC in TAPS) and leave unmodified ones as C, so non-CpG cytosines (almost all unmodified) are never conversion targets: a modified call there is a false positive (DNA damage or deamination, sequencing error, SNPs, true CH methylation) and says nothing about whether modified cytosines were converted (Liu 2019: 0.23% false-positive conversion of unmodified C; 96.5% conversion measured separately on a CpG-methylated control). Limit: the CAB 3% non-CpG standard (confirmed 2026-11-19), kept as the background ceiling. Conversion of modified cytosines is judged by ctrl_meth. Skipped when CH_METHYLATION_EXPECTED=yes (neurons, ES cells, plants).",
+   "message": "{value:.2f}% of non-CpG cytosines called modified: false-positive background (limit {limit:g}%). Not a conversion measure for this chemistry; conversion of modified cytosines needs a CpG-methylated control.",
+   "remedy": "High background inflates methylation levels: check the unmethylated control (lambda), DNA damage (FFPE, low input) and CHG versus CHH; a low background does not show that conversion worked.",
+   "applies": {
+    "protocol": [
      "taps",
      "5base"
     ],
@@ -425,7 +456,10 @@
     0,
     10
    ],
-   "refs": []
+   "refs": [
+    "taps2019",
+    "dragen5b"
+   ]
   },
   {
    "id": "ctrl_unmeth_kit",
@@ -500,7 +534,7 @@
   },
   {
    "id": "ctrl_meth",
-   "title": "CpG-methylated control (e.g. pUC19): methylation retained",
+   "title": "CpG-methylated control (e.g. pUC19): methylation retained (TAPS / 5-base: modified-C conversion)",
    "scope": "sample",
    "metric": "ctrl_meth_min",
    "direction": "min",
@@ -536,7 +570,15 @@
     "neb_faq",
     "taps2019",
     "dragen5b"
-   ]
+   ],
+   "protocolOverrides": {
+    "taps": {
+     "note": "For TAPS / 5-base this is the conversion efficiency of modified cytosines, which non-CpG cytosines cannot measure; a sample without a judged methylated control is listed as not evaluated here and its verdict is capped at ACCEPTABLE."
+    },
+    "5base": {
+     "note": "For TAPS / 5-base this is the conversion efficiency of modified cytosines, which non-CpG cytosines cannot measure; a sample without a judged methylated control is listed as not evaluated here and its verdict is capped at ACCEPTABLE."
+    }
+   }
   },
   {
    "id": "ctrl_pct",
