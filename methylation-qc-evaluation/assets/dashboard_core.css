@@ -35,7 +35,7 @@ main.page{padding:22px 28px 60px;max-width:1500px}
 .tabpane{display:none}.tabpane.active{display:block}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 12px}
 .toolbar label{font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
-.toolbar select,.toolbar input[type=text],.toolbar input[type=search]{border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit;background:#fff;color:var(--ink);max-width:260px}
+.toolbar select,.toolbar input[type=text],.toolbar input[type=search]{border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit;background:#fff;color:var(--ink);max-width:100%}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
 .seg button{border:0;background:#fff;padding:4px 11px;cursor:pointer;font-size:12.5px;color:var(--muted);border-right:1px solid var(--line)}
 .seg button:last-child{border-right:0}.seg button.on{background:var(--accent);color:#fff}
@@ -71,7 +71,7 @@ td.s-WARN b,td.s-FAIL b{font-weight:700}
 .legend .k{cursor:pointer;display:inline-flex;align-items:center;gap:5px}.legend .k.off{opacity:.3;text-decoration:line-through}.legend .k i{width:11px;height:11px;border-radius:3px;display:inline-block}
 .figtools{float:right;display:flex;gap:6px}
 #tip{position:fixed;z-index:100;pointer-events:none;background:#0f1c30;color:#fff;border-radius:7px;padding:7px 10px;font-size:12px;max-width:340px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;line-height:1.4}
-#tip b{color:#9fe8e1}
+#tip b{color:#9fe8e1;white-space:nowrap}
 .bullet{display:inline-block;vertical-align:middle}
 .status{display:inline-block;min-width:44px;text-align:center;border-radius:4px;color:#fff;font-size:11px;font-weight:700;padding:1px 6px}
 .grade{display:inline-block;width:20px;text-align:center;border-radius:4px;background:#e4e9f2;color:#2d3b55;font-size:11px;font-weight:700;cursor:help}
@@ -97,3 +97,23 @@ td.s-WARN b,td.s-FAIL b{font-weight:700}
 h4.gh{margin:16px 0 4px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
 
 .brand .logo{display:block;width:100%;height:auto;margin:0 0 8px}
+
+/* report-wide search (core 1.1.0) */
+header.top .btn{white-space:nowrap;flex:none}
+.qsearch{position:relative;flex:0 1 340px;min-width:150px}
+.qsearch input{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 10px 6px 30px;font:inherit;font-size:13px;color:var(--ink);background:#f7f9fc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Ccircle cx='6' cy='6' r='4.5' fill='none' stroke='%235d6b7e' stroke-width='1.6'/%3E%3Cpath d='M9.4 9.4L13 13' stroke='%235d6b7e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 9px center}
+.qsearch input:focus{outline:none;border-color:var(--accent);background-color:#fff;box-shadow:0 0 0 3px var(--accent2)}
+.qpanel{position:absolute;right:0;top:calc(100% + 6px);width:min(640px,calc(100vw - 24px));max-height:72vh;overflow:auto;background:#fff;border:1px solid #c9d3e3;border-radius:10px;box-shadow:0 12px 36px rgba(15,28,48,.25);z-index:60;padding:4px 0}
+.qstatus{padding:6px 14px 8px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.qitem{display:block;padding:7px 14px;text-decoration:none;color:var(--ink);border-bottom:1px solid #f0f3f8}
+.qitem:hover,.qitem.on{background:#eef7f6}
+.qcrumb{display:block;font-size:11.5px;font-weight:600;color:var(--accent)}
+.qsnip{display:block;font-size:12.5px;color:#33415a;line-height:1.45;overflow-wrap:anywhere}
+.qsnip mark,mark.qhl{background:#ffe27a;color:inherit;border-radius:2px;padding:0 1px}
+mark.qhl.cur{background:#ffb02e;box-shadow:0 0 0 2px #ffb02e}
+.qall{display:block;padding:8px 14px;font-size:12.5px;font-weight:600}
+.qres .qitem{padding:8px 2px}.qres .qitem:last-child{border-bottom:0}
+.hlbar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:#fff8dc;border:1px solid #f1df9a;border-radius:8px;padding:6px 12px;margin:0 0 14px;font-size:12.5px}
+.card,mark.qhl{scroll-margin-top:84px}
+@media(max-width:1000px){.qsearch{flex-basis:220px}}
+@media print{.qsearch,.hlbar{display:none!important}}

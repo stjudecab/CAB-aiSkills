@@ -4,6 +4,9 @@ One identical copy of this module, of assets/dashboard_core.js and of assets/das
 report layout; the skill adds a small domain module (assets/dashboard_<skill>.js) that registers its own pages. The Python side builds
 one JSON data object and inlines the CSS and JavaScript into a single self-contained HTML file (no network, no libraries).
 Do not edit the shared files in one skill only: edit the master copy and re-sync (see assets/core_manifest.json and the drift test).
+
+Core 1.1.0 adds a report-wide search box to the header (assets/dashboard_core.js, "report-wide search"): it indexes the rendered
+text of every page in the browser, so nothing is needed from the Python side and the report stays one offline file.
 """
 
 from __future__ import annotations
@@ -15,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-CORE_VERSION = "1.0.1"
+CORE_VERSION = "1.1.0"
 CORE_FILES = ("scripts/qc_dashboard_core.py", "assets/dashboard_core.js", "assets/dashboard_core.css")
 DARK_CHIPS = ("#56B4E9", "#E69F00")
 

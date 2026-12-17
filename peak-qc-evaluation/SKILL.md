@@ -5,10 +5,10 @@ license: CC-BY-NC-SA-4.0
 compatibility: "Requires Python >=3.10,<3.13, local filesystem access and conda/mamba/micromamba. scripts/ensure_env.sh builds a persistent prefix at ~/.cache/cursor-skills/peak-qc-evaluation/conda-env from environment.yml (numpy, pandas, scipy, matplotlib-base, pybigwig, adjusttext) and the scripts re-execute themselves in it. Optional: the reproducible-peaks skill for ChIP-R."
 metadata:
   author: "Wojciech Rosikiewicz <rosikiewicz@gmail.com>"
-  version: "0.6.0"
+  version: "0.6.3"
   status: draft
   generated_by: skill-forge
-  last_reviewed: "2026-12-14"
+  last_reviewed: "2026-12-16"
 allowed-tools: shell python
 ---
 
@@ -198,7 +198,25 @@ counts per verdict; each CAUTION/POOR sample with cause, grade and the check to 
 missing evidence; metrics not evaluated for the whole dataset; replicate groups with verdict, median Spearman and any
 outlier; dataset findings; limitations; the path of `QC_report.html` and the run directory. Offer the handoffs:
 ChIP-R reproducible peaks (`reproducible-peaks`), a locus check in a genome browser, BAM-level metrics from the
-upstream pipeline.
+upstream pipeline, and a sample-swap evaluation when the signals in the next section appear.
+
+## Hand-off: suspected sample swap or contamination
+
+This skill judges each library on its own and compares replicates; it cannot tell a swapped or contaminated library
+from a failed one. Hand off to a sample-swap evaluation (the `sample-swap-evaluation-std` skill, when installed) when
+the run shows any of:
+
+- a control (IgG, input) with visible enrichment: `peaks_control` WARN/FAIL, or a control that correlates with the IPs
+  of a target more than with the other controls;
+- a replicate outlier (or a library whose mean Spearman to its group is below 0.25) whose own depth, duplication and
+  fragment metrics are normal;
+- in one batch, an IP that looks like a control and a control that looks like an IP (a possible inverted pair);
+- a library that clusters with another target or condition in the PCA.
+
+Run it on the same BAMs and bigWigs, with all batches of the project in one sample sheet (signatures are built
+leave-batch-out). Until then, report these libraries as "QC signal compatible with a swap or contamination, not
+tested" and do not call a swap from QC metrics alone: a failed IP also looks like a control, and only a partner that
+gained the missing signal, or a genotype from another individual, supports a swap.
 
 ## Peak-calling mode
 
@@ -230,7 +248,7 @@ it in one skill. The report logo is `assets/logo.svg`.
 
 ## Outputs
 
-- `QC_results/QC_report.html`: self-contained interactive dashboard (scorecards, library and signal charts, per-target
+- `QC_results/QC_report.html`: self-contained interactive dashboard with a report-wide search box (scorecards, library and signal charts, per-target
   replicate heatmaps and PCA, evidence inventory with available, derived and missing tests, methods, provenance).
 - `QC_results/summary.json`, `QC_report.md`, `tables/` (verdicts, rule results, replicate tables, ChIP-R BEDs),
   `figures/` (PNG 300 dpi and PDF).

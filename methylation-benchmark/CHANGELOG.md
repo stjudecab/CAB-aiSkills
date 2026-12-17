@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.4.1 - 2026-12-17
+
+### Changed
+
+- Shared dashboard stylesheet synced to core 1.1.0 (`dashboard_core.css` copied verbatim from `peak-qc-evaluation`,
+  `core_manifest.json` re-hashed): it adds the styles of the core's report search box (unused here: the benchmark
+  report has its own page script, so it gains no search box), keeps header buttons on one line and stops cards reached
+  by a link below the sticky header. No other change to the report.
+
+## 0.4.0 - 2026-12-17
+
+### Added
+
+- Study mode: `mbench.py study plan|run|summarize` (`scripts/mbench_study.py`). One library sheet and one JSON
+  config produce one design per question (types `protocols`, `titration`, `condition`, `reference`, `windows`),
+  one shared ingest, `mbench all` per question with automatic depth matching, capture-panel restriction for
+  CAPTURE=yes libraries, `--thinSkipArms` for references, a default `--referenceArm` (the reference arm, or the
+  highest titration level), `--dryRun` command lists for a batch scheduler and a
+  cross-question summary (protocol agreement matrix, context offsets, titration, conversion background, window
+  concordance). Templates `examples/study_sheet.example.tsv` and `examples/study.example.json`; one new test.
+- Design column `COUNTS_ID` (optional): stem of `<workDir>/counts/<COUNTS_ID>.npz` and of the library and M-bias
+  files (default `<ARM>__<SAMPLE_KEY>`), so several question-specific designs can reuse one ingested work dir.
+- Adapter `bedmethyl` (modkit / ENCODE bedMethyl): column 10 coverage, column 11 percent, CG-only when column 12
+  holds a context; nM = rint(coverage x percent / 100).
+- Ingest warnings, stored in the count metadata: likely channel-swapped counts (non-CpG methylation > 50%, or global
+  CpG < 30% with no non-CpG metric; e.g. TAPS / 5-base mapped without reverse chemistry) and likely 1-based
+  coordinates (> 5% of calls on indexed chromosomes off a reference CpG).
+- `compute` / `all` options: `--regions <BED[.gz]>` (restrict the CpG universe, e.g. to capture targets),
+  `--thinTo <number|auto>` (binomial thinning of every vector to one mean depth; `auto` = shallowest sample vector),
+  `--thinSkipArms <ARM,...>` (arms left at native depth and ignored for `auto`), `--pairBy sample|group` (pool
+  replicate libraries per (ARM, GROUP) for pairwise and context concordance).
+- Tables `tables/thinning.tsv` (with `--thinTo`) and `tables/protocol_vs_replicate.tsv` (cross-arm vs within-arm
+  replicate agreement per GROUP; `excess_mae`, `excess_1_minus_r`). `bench_data.json` meta records `regions`,
+  `thin_to`, `thin_skip_arms`, `pair_by` and `pooled_design_rows`.
+- SKILL.md section on protocol benchmarks (capture vs WG, one ingest + one design per question, depth matching,
+  regions, INVERTED for reverse chemistry, 5mC-only 5-base, public references); recorder pitfalls in
+  `references/runtime-reproducibility.md`. Five new tests.
+
+### Changed
+
+- `INVERTED=yes` also inverts the delivered CpG and non-CpG methylation library metrics.
+- Cross-sample correlation and PCA drop the lowest-coverage vectors until >= 10,000 CpGs are shared and list them as
+  `dropped_low_coverage`.
+- The dashboard counts NOT APPLICABLE figures separately from rendered and FAILED ones.
+
+### Fixed
+
+- The BED regions parser skips `track`, `browser` and `#` lines.
+- Pair figures of a single-arm design are listed as NOT APPLICABLE instead of FAILED.
+- `ingest --workers` starts its workers with `spawn` instead of `fork` (workers rebuild the parent's logging, so
+  `<runDir>/logs/mbench.log` still gets their lines). A forked worker deadlocked inside polars when the calling
+  process had already used polars (seen when `mbench.main` ran in-process after a polars read; hung the test suite).
+- With `--pairBy group`, the arm-pair figures F03, F05, F07, F08 and F13 use the pooled group keys (F05, F07 and F13
+  failed; F03 and F08 were drawn empty).
+- `bedmethyl` adapter: the context filter keeps CpG rows when column 12 holds CG / CHG / CHH names or 2-3 nt
+  contexts (it was skipped whenever a 3-letter context such as CHH was present).
+
+## 0.3.1 - 2026-12-17
+
+- Shared dashboard stylesheet from core 1.0.2 (`dashboard_core.css`; `core_manifest.json` re-hashed): bold names in
+  tooltips stay on one line and toolbar drop-downs are no longer capped at 260 px. No change to values or outputs.
+
 ## 0.3.0 - 2026-12-14
 
 - Ported to CAB-aiSkills (renamed from `methylation-benchmark-std`); `SKILL_NAME`, sidebar footer, script

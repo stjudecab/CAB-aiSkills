@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-17 (0.5.2)
+
+- Shared dashboard core 1.1.0 (`qc_dashboard_core.py`, `dashboard_core.{js,css}` copied verbatim from the master
+  `CAB-aiSkills/peak-qc-evaluation`; `core_manifest.json` re-hashed): the report header has a search box, like the
+  search of a Sphinx site. Typing a sample name, rule, flowcell ID or any other word (two characters or more; `/`
+  focuses the box) lists every page and section that contains it, each with a snippet; a result opens the page at that
+  section (the right tab, the table page with the matching row, a collapsed note opened), highlights every match and
+  scrolls to the first; Enter opens a results page `#search/<words>` grouped by page. The index is built in the
+  browser on first use from the rendered pages (tables in full, all tabs, every sample page; charts and controls are
+  not indexed): offline, no library, the report stays one file. Cards reached by a link now stop below the sticky
+  header. No change to rules, values or output files.
+
+## 2026-12-17 (0.5.1)
+
+- Shared dashboard core 1.0.2 (`qc_dashboard_core.py`, `dashboard_core.{js,css}`; `core_manifest.json` re-hashed):
+  sample and file names are no longer cut in charts (metric explorer, stacked composition bars, QC matrix rows,
+  heatmap labels, horizontal bars) — the left margin grows to fit the longest name; QC-matrix column titles are
+  shown in full; tooltips widen to keep a name on one line (prose still wraps at 340 px); toolbar drop-downs such as
+  the sample picker are no longer capped at 260 px. Point labels inside scatter plots stay shortened (hover shows the
+  full name). No change to rules, values or outputs other than the HTML layout.
+
 ## 2026-12-14 (0.5.0)
 
 - TAPS and Illumina 5-base convert modified cytosines, so their non-CpG level no longer counts as conversion: the new

@@ -74,13 +74,78 @@ class Bench:
         nuc_codes = [i for i, c in enumerate(chroms) if c not in ("chrY", "chrM")]
         self.nuclear = np.isin(self.chrom_of, nuc_codes)
         self.depth, self.meth, self.meta = {}, {}, {}
+        self.stem = {}
+        self.universe = {"regions": None, "thin_to": None}
         for _, r in self.design.iterrows():
             key = (r["ARM"], r["SAMPLE_KEY"])
-            nm, nu, meta = load_counts(counts_dir / f"{r['ARM']}__{r['SAMPLE_KEY']}.npz")
+            stem = r["COUNTS_ID"] if r.get("COUNTS_ID", "") else f"{r['ARM']}__{r['SAMPLE_KEY']}"
+            self.stem[key] = stem
+            nm, nu, meta = load_counts(counts_dir / f"{stem}.npz")
             if nm.size != n:
                 raise ValueError(f"{key}: counts length {nm.size} != reference {n}")
             self.meth[key], self.depth[key], self.meta[key] = nm, nm + nu, meta
         LOG.info("loaded %d sample x arm count vectors over %d CpGs", len(self.depth), n)
+
+    def restrict(self, mask: np.ndarray, label: str) -> None:
+        """Restrict the CpG universe of every statistic to ``mask`` (e.g. CpGs inside a capture panel).
+
+        Args:
+            mask (np.ndarray): bool [n_cpg], True for CpGs to keep.
+            label (str): Description recorded in the metadata (file name, interval count, bp).
+
+        Returns:
+            None.
+        """
+        before = int(self.nuclear.sum())
+        self.nuclear = self.nuclear & mask
+        self.universe["regions"] = {"source": label, "n_cpg_nuclear_before": before,
+                                    "n_cpg_nuclear_after": int(self.nuclear.sum())}
+        LOG.info("CpG universe restricted to %s: %d -> %d nuclear CpGs", label, before, int(self.nuclear.sum()))
+
+    def thin_to(self, target: str | float, rng_seed: int, skip_arms: tuple[str, ...] = ()) -> pd.DataFrame:
+        """Binomially down-sample every count vector to a common mean depth over the CpG universe.
+
+        Each read at each CpG is kept with probability target / mean_depth (per-CpG binomial thinning of the
+        processed counts, equivalent in expectation to subsampling reads). Vectors already at or below the target
+        are left unchanged and flagged. ``auto`` uses the lowest mean depth among ROLE=sample vectors of the arms that
+        are thinned. Arms in ``skip_arms`` (e.g. a public reference methylome with low CpG depth) are neither thinned
+        nor used for the automatic target.
+
+        Args:
+            target (str | float): Mean depth over the universe, or "auto".
+            rng_seed (int): Seed of the generator.
+            skip_arms (tuple[str, ...]): Arms left at their native depth.
+
+        Returns:
+            pd.DataFrame: per vector: mean depth before and after, keep fraction, below_target flag.
+        """
+        nuc = self.nuclear
+        means = {k: float(self.depth[k][nuc].mean()) for k in self.depth}
+        unknown = set(skip_arms) - set(self.arms)
+        if unknown:
+            raise BenchInputError(f"--thinSkipArms: unknown arm(s) {sorted(unknown)}; arms are {self.arms}")
+        thinned = [k for k in self.keys("sample") if k[0] not in skip_arms]
+        if not thinned:
+            raise BenchInputError("--thinSkipArms leaves no arm to thin")
+        if str(target) == "auto":
+            tgt = min(means[k] for k in thinned)
+        else:
+            tgt = float(target)
+        if tgt < 5:
+            LOG.warning("thinning target %.2fx is below 5x; site-level statistics will rest on few CpGs", tgt)
+        rng = np.random.default_rng(rng_seed)
+        rows = []
+        for k in self.depth:
+            f = 1.0 if k[0] in skip_arms else min(1.0, tgt / max(means[k], 1e-9))
+            if f < 1:
+                m2, d2 = thin(self.meth[k], self.depth[k], f, rng)
+                self.meth[k], self.depth[k] = m2, d2
+            rows.append({"arm": k[0], "sample_key": k[1], "mean_depth_before": means[k], "keep_fraction": f,
+                         "mean_depth_after": float(self.depth[k][nuc].mean()), "below_target": means[k] < tgt * 0.999,
+                         "skipped": k[0] in skip_arms})
+        self.universe["thin_to"] = tgt
+        LOG.info("thinned all vectors to a mean depth of %.2fx over %d CpGs", tgt, int(nuc.sum()))
+        return pd.DataFrame(rows)
 
     def beta(self, key: tuple[str, str]) -> np.ndarray:
         """Per-CpG methylation fraction (NaN where depth is 0).
@@ -175,6 +240,140 @@ def thin(nm: np.ndarray, d: np.ndarray, fraction: float, rng: np.random.Generato
     m2 = rng.binomial(nm, fraction).astype(np.uint32)
     u2 = rng.binomial(d - nm, fraction).astype(np.uint32)
     return m2, m2 + u2
+
+
+def regions_mask(chroms: list[str], offsets: np.ndarray, pos: np.ndarray, bed: Path) -> tuple[np.ndarray, str]:
+    """Mask of reference CpGs whose C lies inside any interval of a BED file (0-based, half-open).
+
+    Args:
+        chroms (list[str]): Reference chromosomes.
+        offsets (np.ndarray): Index offsets [n_chrom+1].
+        pos (np.ndarray): CpG C positions [n_cpg].
+        bed (Path): BED file (first three columns used; gzip allowed; track/# lines skipped).
+
+    Returns:
+        tuple[np.ndarray, str]: bool mask [n_cpg] and a label (file, intervals, merged bp).
+
+    Raises:
+        BenchInputError: When the BED is missing or shares no chromosome with the reference.
+    """
+    if not Path(bed).exists():
+        raise BenchInputError(f"--regions file not found: {bed}")
+    import gzip
+    opener = gzip.open if str(bed).endswith(".gz") else open
+    recs = []
+    with opener(bed, "rt") as fh:
+        for line in fh:
+            if not line.strip() or line.startswith(("#", "track", "browser")):
+                continue
+            f3 = line.rstrip("\n").split("\t")[:3]
+            recs.append((f3[0], int(f3[1]), int(f3[2])))
+    t = pd.DataFrame(recs, columns=[0, 1, 2])
+    mask = np.zeros(int(offsets[-1]), dtype=bool)
+    bp = 0
+    for ci, c in enumerate(chroms):
+        sub = t[t[0] == c].sort_values(1)
+        if sub.empty:
+            continue
+        s, e = sub[1].to_numpy(), sub[2].to_numpy()
+        e = np.maximum.accumulate(e)  # merge overlaps: running end
+        a, z = offsets[ci], offsets[ci + 1]
+        p = pos[a:z]
+        j = np.searchsorted(s, p, side="right") - 1
+        mask[a:z] = (j >= 0) & (p < e[np.clip(j, 0, None)])
+        starts = np.maximum(s, np.concatenate([[0], e[:-1]]))
+        bp += int(np.clip(e - starts, 0, None).sum())
+    if not mask.any():
+        raise BenchInputError(f"--regions {bed}: no reference CpG inside the intervals (chromosome names?)")
+    return mask, f"{Path(bed).name} ({len(t)} intervals, {bp / 1e6:.1f} Mb merged)"
+
+
+def pool_by_group(b: Bench) -> Bench:
+    """Pseudo-bulk view: sum the counts of all ROLE=sample libraries of each (arm, GROUP).
+
+    In protocol mode arms are different libraries, so replicate k of one arm has no natural partner in another arm.
+    Pooling pairs arms by biological group (SAMPLE_KEY := GROUP) without an arbitrary replicate matching; per-library
+    statistics (coverage, replicate concordance) keep using the unpooled vectors.
+
+    Args:
+        b (Bench): Loaded (and possibly restricted/thinned) benchmark.
+
+    Returns:
+        Bench: New container sharing masks and context, one vector per (arm, group).
+    """
+    pb = object.__new__(Bench)
+    pb.chroms, pb.offsets, pb.ctx, pb.chrom_of, pb.nuclear = b.chroms, b.offsets, b.ctx, b.chrom_of, b.nuclear
+    pb.arms, pb.universe, pb.stem = b.arms, b.universe, {}
+    pb.depth, pb.meth, pb.meta = {}, {}, {}
+    rows = []
+    d = b.design[b.design["ROLE"] == "sample"]
+    for (arm, grp), sub in d.groupby(["ARM", "GROUP"], sort=False):
+        keys = [(arm, k) for k in sub["SAMPLE_KEY"]]
+        pb.depth[(arm, grp)] = np.sum([b.depth[k].astype(np.uint64) for k in keys], axis=0).astype(np.uint32)
+        pb.meth[(arm, grp)] = np.sum([b.meth[k].astype(np.uint64) for k in keys], axis=0).astype(np.uint32)
+        pb.meta[(arm, grp)] = {"pooled_from": [k[1] for k in keys]}
+        rows.append({"ARM": arm, "SAMPLE_KEY": grp, "GROUP": grp, "LABEL": grp, "ROLE": "sample", "INCLUDED": "yes",
+                     "N_POOLED": len(keys)})
+    pb.design = pd.DataFrame(rows)
+    LOG.info("pooled %d libraries into %d (arm, group) vectors", len(d), len(rows))
+    return pb
+
+
+def cross_vs_within(b: Bench, pairs: list[tuple[str, str]], min_cov: int = 10, max_pairs: int = 9) -> pd.DataFrame:
+    """Arm-vs-arm agreement of individual libraries compared with within-arm replicate agreement, per GROUP.
+
+    For every GROUP present in both arms of a pair: agreement of library pairs across arms (A_i vs B_j) and of
+    library pairs within arm A and within arm B (replicates), all at CpGs >= min_cov in both libraries. An excess
+    of cross-arm over within-arm disagreement is the part of the difference attributable to the protocol rather
+    than to library noise (rule: compare arm-vs-arm against replicate agreement in protocol mode).
+
+    Args:
+        b (Bench): Loaded benchmark (unpooled).
+        pairs (list[tuple[str, str]]): Arm pairs.
+        min_cov (int): Coverage in both libraries.
+        max_pairs (int): Cap on library pairs evaluated per cell (deterministic order).
+
+    Returns:
+        pd.DataFrame: per (arm_a, arm_b, group, comparison in {cross, within_a, within_b}) median statistics and
+        excess columns on the cross rows (cross MAE - mean of within MAEs; 1 - cross r / mean within r).
+    """
+    rng = np.random.default_rng(RNG_SEED + 5)
+    nuc = b.nuclear
+    d = b.design[b.design["ROLE"] == "sample"]
+    cache: dict[tuple, dict] = {}
+
+    def stat(k1, k2):
+        ck = tuple(sorted([k1, k2]))
+        if ck not in cache:
+            d1, d2 = b.depth[k1][nuc], b.depth[k2][nuc]
+            sel = (d1 >= min_cov) & (d2 >= min_cov)
+            x = (b.meth[k1][nuc][sel] / np.maximum(d1[sel], 1)).astype(np.float32)
+            y = (b.meth[k2][nuc][sel] / np.maximum(d2[sel], 1)).astype(np.float32)
+            cache[ck] = agreement(x, y, rng)
+        return cache[ck]
+
+    rows = []
+    for arm_a, arm_b in pairs:
+        ga = d[d["ARM"] == arm_a].groupby("GROUP")["SAMPLE_KEY"].apply(list).to_dict()
+        gb = d[d["ARM"] == arm_b].groupby("GROUP")["SAMPLE_KEY"].apply(list).to_dict()
+        for grp in [g for g in ga if g in gb]:
+            sets = {"cross": [((arm_a, x), (arm_b, y)) for x in ga[grp] for y in gb[grp]][:max_pairs],
+                    "within_a": [((arm_a, x), (arm_a, y)) for x, y in itertools.combinations(ga[grp], 2)][:max_pairs],
+                    "within_b": [((arm_b, x), (arm_b, y)) for x, y in itertools.combinations(gb[grp], 2)][:max_pairs]}
+            res = {}
+            for comp, lst in sets.items():
+                if not lst:
+                    continue
+                st = pd.DataFrame([stat(k1, k2) for k1, k2 in lst])
+                res[comp] = {"n_library_pairs": len(lst), **{c: float(st[c].median()) for c in st.columns if c != "n"},
+                             "n_cpg_median": float(st["n"].median()) if "n" in st else np.nan}
+                rows.append({"arm_a": arm_a, "arm_b": arm_b, "group": grp, "comparison": comp, **res[comp]})
+            if "cross" in res and ("within_a" in res or "within_b" in res):
+                w = [res[c] for c in ("within_a", "within_b") if c in res]
+                rows[-len(res)].update({
+                    "excess_mae": res["cross"].get("mae", np.nan) - float(np.mean([x.get("mae", np.nan) for x in w])),
+                    "excess_1_minus_r": float(np.mean([x.get("pearson", np.nan) for x in w])) - res["cross"].get("pearson", np.nan)})
+    return pd.DataFrame(rows)
 
 
 # ----------------------------------------------------------------------------- per sample x arm
@@ -474,12 +673,25 @@ def cross_sample(b: Bench, min_cov: int, max_sites: int = 2_000_000) -> dict:
     """
     keys = b.keys("sample")
     nuc = b.nuclear
-    common = np.ones(int(nuc.sum()), dtype=bool)
-    for k in keys:
-        common &= b.depth[k][nuc] >= min_cov
+    # Libraries too shallow to share CpGs >= min_cov with the rest (e.g. a 1x spike-in library) would empty the
+    # common set; drop them (lowest coverage first) until at least 10,000 shared CpGs remain, and record them.
+    frac = {k: float((b.depth[k][nuc] >= min_cov).mean()) for k in keys}
+    dropped = []
+    while True:
+        common = np.ones(int(nuc.sum()), dtype=bool)
+        for k in keys:
+            common &= b.depth[k][nuc] >= min_cov
+        if common.sum() >= 10_000 or len(keys) <= 3:
+            break
+        worst = min(keys, key=lambda k: frac[k])
+        keys = [k for k in keys if k != worst]
+        dropped.append("|".join(worst))
+    if dropped:
+        LOG.warning("cross-sample structure: dropped low-coverage vectors %s", dropped)
     n_sites = int(common.sum())
     if n_sites < 1000 or len(keys) < 3:
-        return {"labels": ["|".join(k) for k in keys], "n_sites": n_sites, "note": "too few shared CpGs or samples"}
+        return {"labels": ["|".join(k) for k in keys], "n_sites": n_sites, "note": "too few shared CpGs or samples",
+                "dropped_low_coverage": dropped}
     mat = np.vstack([(b.meth[k][nuc][common] / b.depth[k][nuc][common]).astype(np.float32) for k in keys])
     check_finite("beta matrix", "cross-sample correlation", mat)
     corr = np.corrcoef(mat)
@@ -490,7 +702,7 @@ def cross_sample(b: Bench, min_cov: int, max_sites: int = 2_000_000) -> dict:
     var = s ** 2 / (s ** 2).sum()
     pcs = u[:, :3] * s[:3]
     return {"labels": ["|".join(k) for k in keys], "pearson": corr.round(5).tolist(), "n_sites": n_sites,
-            "min_cov": min_cov, "pca": pcs.round(5).tolist(), "pca_var": var[:3].round(5).tolist()}
+            "min_cov": min_cov, "dropped_low_coverage": dropped, "pca": pcs.round(5).tolist(), "pca_var": var[:3].round(5).tolist()}
 
 
 def replicate_stats(b: Bench) -> pd.DataFrame:

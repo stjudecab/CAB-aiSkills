@@ -23,7 +23,7 @@ differ in what a difference means and how it is shown:
 | Pairing | same library in both arms (SAMPLE_KEY = library) | same biological sample; replicates may differ in number |
 | Expected agreement | near identical; any difference is caused by processing | biological + library noise expected; compare against replicate noise |
 | Emphasis in figures | paired slope plots, per-library 2D density, Bland-Altman, discordant CpGs, profile differences | box/strip by arm, replicate reproducibility within arm, depth-matched concordance, coverage bias by context |
-| Depth matching | not needed (same reads) | `--depthMatch` (binomial thinning to the shallower arm) |
+| Depth matching | not needed (same reads) | `--thinTo` (all vectors thinned to one mean depth before every statistic) or `--depthMatch` (extra depth-matched concordance curve) |
 
 Arms can be more than two; pairs are (reference arm, other) when `--referenceArm` is set, else all unordered pairs.
 
@@ -56,7 +56,11 @@ chrM (organellar, usually unmethylated) are reported separately. This removes di
 6. **Cross-sample structure**: Pearson matrix and PCA of all sample x arm profiles at CpGs >=10x in all (MethylBench
    Fig. 6): arms should not separate more than biological groups.
 7. **Replicate reproducibility within each arm** (ENCODE-style Pearson at >=10x): a pipeline or protocol that adds
-   noise lowers replicate agreement even when arm-vs-arm agreement is high.
+   noise lowers replicate agreement even when arm-vs-arm agreement is high. **Protocol vs replicate**
+   (`protocol_vs_replicate.tsv`, since 0.4.0): per arm pair and GROUP, median agreement of library pairs across arms
+   and within each arm at CpGs >=10x in both (at most 9 library pairs per cell); `excess_mae` = cross MAE - mean
+   within MAE and `excess_1_minus_r` = mean within r - cross r are the part of the arm difference beyond library
+   noise.
 8. **Genomic context** (Liu et al. 2021 Fig. 4; MethylBench Fig. 2): per class, CpG count, fraction >=10x, relative
    depth (coverage bias), methylation, and arm-vs-arm agreement. Classes are **exclusive** where they are hierarchical
    (gene structure by priority) to avoid the annotation-redundancy inflation MethylBench describes:
@@ -81,7 +85,9 @@ contrast), 5hmC separation, phasing.
 
 - Counts per CpG as uint32 `.npz` per sample x arm (~235 MB each for hg38); a 24-vector hg38 benchmark fits in ~6 GB of memory.
 - Measured on hg38 (24 vectors): reference build 102 s; ingest 134 s with 12 workers (about 9 GB per worker); `all` 12.4 min, 10.3 GB peak. All random steps are seeded (20261207).
-- Adapters: TwistBFX-style deliveries, nf-core/methylseq (rastair, MethylDackel, Bismark), generic MethylDackel bedGraph, Bismark cov.
+- Adapters: TwistBFX-style deliveries, nf-core/methylseq (rastair, MethylDackel, Bismark), generic MethylDackel bedGraph, Bismark cov, bedMethyl (modkit / ENCODE; nM = rint(coverage x percent / 100), so nM may differ by one read from the original count).
+- Ingest sanity checks (0.4.0): likely channel-swapped counts (non-CpG methylation > 50%, or global CpG < 30% for a ROLE=sample row without a non-CpG metric) and likely 1-based coordinates (> 5% of calls on indexed chromosomes not at a reference CpG) are logged as WARNING and stored in the count metadata.
+- Universe and depth (0.4.0): `--regions` intersects the nuclear universe with BED intervals; `--thinTo` thins each vector by per-CpG binomial sampling with keep fraction target / mean depth (seeded); `--pairBy group` sums the ROLE=sample libraries of each (arm, GROUP) for pairwise and context concordance. The cross-sample PCA drops the lowest-coverage vectors until >= 10,000 CpGs are shared at >=10x (`dropped_low_coverage`).
 - `export-twistbfx` writes a TwistBFX-style view so `methylation-qc-evaluation` can evaluate the other arms.
 
 ## Report

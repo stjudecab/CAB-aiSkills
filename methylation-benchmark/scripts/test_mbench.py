@@ -369,3 +369,159 @@ def test_every_figure_and_table_has_an_explanation(built):
     assert not re.search(r"(?<!--)\bminCov\b(?! value)", alltext.replace("(--minCov)", "")), "bare minCov in report text"
     refs = [b for b in methods if b["title"] == "References"]
     assert refs and "doi:10.1186/s13059-021-02510-z" in refs[0]["html"]
+
+
+# ----------------------------------------------------------------------------- 0.4.0: protocol-mode features
+def test_regions_mask_and_bedmethyl_reader(built, tmp_path):
+    chroms, offsets, pos = mbench.ref.load_reference(built["ref"])
+    bed = tmp_path / "panel.bed"
+    bed.write_text("track name=x\nchr1\t2000\t2600\nchr1\t2300\t2700\nchr2\t12000\t12600\n")
+    mask, label = cmp.regions_mask(chroms, offsets, pos, bed)
+    i1 = chroms.index("chr1")
+    p1 = pos[offsets[i1]:offsets[i1 + 1]]
+    assert mask[offsets[i1]:offsets[i1 + 1]].sum() == ((p1 >= 2000) & (p1 < 2700)).sum()
+    assert "1.3" not in label and "intervals" in label
+    with pytest.raises(BenchInputError):
+        bad = tmp_path / "bad.bed"
+        bad.write_text("chrZ\t1\t100\n")
+        cmp.regions_mask(chroms, offsets, pos, bad)
+    # bedMethyl: col 10 coverage, col 11 percent, context column filters non-CG rows
+    bm = tmp_path / "x.bed"
+    bm.write_text("chr1\t100\t101\t\"0\"\t1\t+\t100\t101\t0,0,0\t10\t80\tCG\tCG\t2\n"
+                  "chr1\t200\t201\t\"0\"\t1\t+\t200\t201\t0,0,0\t4\t25\tCHH\tCHH\t2\n")
+    c, p, m, u = ing.read_bedmethyl(bm)
+    assert list(p) == [100] and list(m) == [8] and list(u) == [2]
+
+
+def test_thin_pool_and_cross_vs_within(built):
+    design = ing.load_design(built["design"])
+    chroms, offsets, _ = mbench.ref.load_reference(built["ref"])
+    ctx = mbench.ref.load_context(built["ref"])
+    b = cmp.Bench(design, built["work"] / "counts", chroms, offsets, ctx)
+    tab = b.thin_to("auto", 1)
+    nuc = b.nuclear
+    means = [float(b.depth[k][nuc].mean()) for k in b.depth]
+    assert max(means) - min(means) < 0.05 * min(means), means
+    assert (b.meth[("armA", "S1")] <= b.depth[("armA", "S1")]).all()
+    assert set(tab.columns) >= {"keep_fraction", "mean_depth_after", "below_target"}
+    pb = cmp.pool_by_group(b)
+    assert set(pb.design["SAMPLE_KEY"]) == {"G1", "G2"} and len(pb.depth) == 4
+    assert (pb.depth[("armA", "G1")] == b.depth[("armA", "S1")] + b.depth[("armA", "S2")]).all()
+    cvw = cmp.cross_vs_within(b, [("armA", "armB")])
+    assert set(cvw["comparison"]) == {"cross", "within_a", "within_b"}
+    cross = cvw[cvw.comparison == "cross"]
+    # identical truth in both arms: protocol excess is close to zero
+    assert (cross["excess_mae"].abs() < 0.02).all()
+
+
+def test_counts_id_reuse_and_new_cli_options(built):
+    d = pd.read_csv(built["design"], sep="\t")
+    d2 = d.copy()
+    d2["COUNTS_ID"] = d2["ARM"] + "__" + d2["SAMPLE_KEY"]
+    d2["ARM"] = d2["ARM"].map({"armA": "protA", "armB": "protB"})
+    d2["SAMPLE_KEY"] = d2["SAMPLE_KEY"] + "_x"
+    des = built["dir"] / "design.countsid.tsv"
+    d2.to_csv(des, sep="\t", index=False)
+    bed = built["dir"] / "panel_all.bed"
+    bed.write_text("chr1\t0\t60000\nchr2\t0\t40000\n")
+    out = built["dir"] / "res_countsid"
+    rc = mbench.main(["all", "--design", str(des), "--refDir", str(built["ref"]), "--workDir", str(built["work"]),
+                      "--outDir", str(out), "--mode", "protocol", "--regions", str(bed), "--thinTo", "auto",
+                      "--pairBy", "group"])
+    assert rc == 0
+    meta = json.loads((out / "data" / "bench_data.json").read_text())["meta"]
+    assert meta["regions"]["n_cpg_nuclear_after"] < meta["regions"]["n_cpg_nuclear_before"]
+    assert meta["thin_to"] > 0 and meta["pair_by"] == "group"
+    pw = pd.read_csv(out / "tables" / "pairwise_concordance.tsv", sep="\t")
+    assert set(pw["sample_key"]) == {"G1", "G2"}
+    assert (out / "tables" / "protocol_vs_replicate.tsv").exists() and (out / "tables" / "thinning.tsv").exists()
+    figs = json.loads((out / "figures" / "figures.json").read_text())
+    assert not [f["title"] for f in figs if f["stem"] is None]
+    assert mbench.main(["compute", "--design", str(des), "--refDir", str(built["ref"]), "--workDir", str(built["work"]),
+                        "--outDir", str(out), "--thinTo", "lots"]) == 2
+
+
+def test_single_arm_pair_figures_not_applicable(built):
+    d = pd.read_csv(built["design"], sep="\t")
+    des = built["dir"] / "design.onearm.tsv"
+    d[d.ARM == "armA"].to_csv(des, sep="\t", index=False)
+    out = built["dir"] / "res_onearm"
+    assert mbench.main(["all", "--design", str(des), "--refDir", str(built["ref"]), "--workDir", str(built["work"]),
+                        "--outDir", str(out), "--mode", "protocol"]) == 0
+    figs = json.loads((out / "figures" / "figures.json").read_text())
+    na = [f for f in figs if str(f["caption"]).startswith("NOT APPLICABLE")]
+    failed = [f["title"] for f in figs if f["stem"] is None and f not in na]
+    assert na and not failed, failed
+
+
+def test_inversion_and_coordinate_warnings(built, tmp_path, caplog):
+    row = pd.Series({"ARM": "a", "SAMPLE_KEY": "s", "INVERTED": "no", "ROLE": "sample"})
+    nm, nu = np.array([10, 10]), np.array([90, 90])
+    assert "channel-swapped" in ing.inversion_check(row, {"noncpg_meth_pct": 98.5}, nm, nu)
+    assert ing.inversion_check(row, {"noncpg_meth_pct": 0.4}, np.array([80]), np.array([20])) is None
+    # a 1-based table read as 0-based puts calls off the reference: ingest warns
+    src = pd.read_csv(built["design"], sep="\t").iloc[0]
+    shifted = tmp_path / "shifted.bedGraph"
+    t = pd.read_csv(src["CPG_FILE"], sep="\t", header=None, comment="t")
+    t[1] += 1
+    t[2] += 1
+    t.to_csv(shifted, sep="\t", header=False, index=False)
+    des = tmp_path / "d.tsv"
+    pd.DataFrame([{"ARM": "x", "SAMPLE_KEY": "s", "SAMPLE_ID": "s", "GROUP": "g", "ADAPTER": "bedgraph",
+                   "CPG_FILE": str(shifted)}]).to_csv(des, sep="\t", index=False)
+    import logging
+    with caplog.at_level(logging.WARNING, logger="mbench"):
+        assert mbench.main(["ingest", "--design", str(des), "--refDir", str(built["ref"]), "--outDir",
+                            str(tmp_path / "w"), "--workers", "1"]) == 0
+    from mbench_common import load_counts
+    meta = load_counts(tmp_path / "w" / "counts" / "x__s.npz")[2]
+    assert "coordinate_warning" in meta
+
+
+def test_study_plan_run_summarize(built):
+    d = pd.read_csv(built["design"], sep="\t", dtype=str).fillna("")
+    d = d[d.get("ROLE", pd.Series("sample", index=d.index)).replace("", "sample") != "control_library"]
+    sheet = pd.DataFrame({"LIB_ID": d.ARM + "__" + d.SAMPLE_KEY, "PROTOCOL": d.ARM, "BIOSAMPLE": d.GROUP,
+                          "SAMPLE_ID": d.SAMPLE_ID, "ADAPTER": d.ADAPTER,
+                          "DELIVERY_DIR": d.get("DELIVERY_DIR", ""), "CPG_FILE": d.get("CPG_FILE", ""),
+                          "COUNTS_ID": d.ARM + "__" + d.SAMPLE_KEY})
+    sheet["INPUT_NG"] = ["100" if i % 2 == 0 else "10" for i in range(len(sheet))]
+    sp = built["dir"] / "study_sheet.tsv"
+    sheet.to_csv(sp, sep="\t", index=False)
+    g1 = sorted(sheet.BIOSAMPLE.unique())[0]
+    cfg = {"title": "synthetic study", "questions": [
+        {"name": "Qp", "type": "protocols", "where": {"BIOSAMPLE": g1}},
+        {"name": "Qt", "type": "titration", "where": {"PROTOCOL": "armA"}},
+        {"name": "Qw", "type": "windows", "window": 20000, "minReads": 20,
+         "libraries": {"PROTOCOL": "armB", "BIOSAMPLE": g1}, "references": {"PROTOCOL": "armA", "BIOSAMPLE": g1}}]}
+    cp = built["dir"] / "study.json"
+    cp.write_text(json.dumps(cfg))
+    sd = built["dir"] / "study"
+    common = ["--refDir", str(built["ref"]), "--workDir", str(built["work"])]
+    assert mbench.main(["study", "plan", "--sheet", str(sp), "--config", str(cp), "--studyDir", str(sd), *common]) == 0
+    plan = json.loads((sd / "study_plan.json").read_text())
+    qp = next(q for q in plan["questions"] if q["name"] == "Qp")
+    assert set(qp["arms"]) == {"armA", "armB"} and "--thinTo" in qp["args"]
+    dp = pd.read_csv(qp["design"], sep="\t")
+    assert dp.SAMPLE_KEY.str.match(rf"{g1}_r\d+$").all() and set(dp.COUNTS_ID) <= set(sheet.COUNTS_ID)
+    qt = pd.read_csv(next(q for q in plan["questions"] if q["name"] == "Qt")["design"], sep="\t")
+    assert list(dict.fromkeys(qt.ARM)) == ["100ng", "10ng"]
+    qt_args = next(q for q in plan["questions"] if q["name"] == "Qt")["args"]
+    assert qt_args[qt_args.index("--referenceArm") + 1] == "100ng" and "--referenceArm" not in qp["args"]
+    assert mbench.main(["study", "run", "--studyDir", str(sd), "--skipIngest", "--dryRun"]) == 0
+    assert "ingest" not in (sd / "study_commands.sh").read_text()
+    assert mbench.main(["study", "run", "--studyDir", str(sd), "--skipIngest"]) == 0
+    assert (sd / "questions" / "Qp" / "report.html").exists()
+    w = pd.read_csv(sd / "questions" / "Qw" / "window_concordance.tsv", sep="\t")
+    assert (w.n_windows > 0).all() and w.pearson.between(-1, 1).all()
+    assert mbench.main(["study", "summarize", "--studyDir", str(sd)]) == 0
+    s = sd / "summary"
+    assert (s / "study_summary.md").exists() and (s / "Qp_protocol_matrix.png").exists()
+    assert (s / "Qp_context_offsets.tsv").exists() and (s / "titration_summary.png").exists()
+    bad = built["dir"] / "bad.json"
+    bad.write_text(json.dumps({"questions": [{"name": "x y", "type": "protocols", "where": {}}]}))
+    assert mbench.main(["study", "plan", "--sheet", str(sp), "--config", str(bad), "--studyDir", str(sd), *common]) == 2
+    bad.write_text(json.dumps({"questions": [{"name": "Qn", "type": "protocols", "where": {"BIOSAMPLE": "none"}}]}))
+    assert mbench.main(["study", "plan", "--sheet", str(sp), "--config", str(bad), "--studyDir", str(sd), *common]) == 2
+    bad.write_text("{not json")
+    assert mbench.main(["study", "plan", "--sheet", str(sp), "--config", str(bad), "--studyDir", str(sd), *common]) == 2

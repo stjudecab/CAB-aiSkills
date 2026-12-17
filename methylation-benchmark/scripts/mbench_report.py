@@ -20,7 +20,7 @@ import pandas as pd
 
 import mbench_dashboard as dash
 import mbench_texts as texts
-from mbench_common import LOG, write_json
+from mbench_common import LOG, all_rows, write_json
 
 BASIC_ROWS = [  # (column, label, format)
     ("raw_reads", "Sequenced reads", "{:,.0f}"), ("reads_after_trimming", "Reads entering alignment", "{:,.0f}"),
@@ -56,7 +56,7 @@ def key_findings(meta: dict, lib: pd.DataFrame, pw: pd.DataFrame, thr: pd.DataFr
         list[str]: HTML-safe finding sentences.
     """
     out = []
-    roles = {r["SAMPLE_KEY"]: r["ROLE"] for r in meta["design_rows"]}
+    roles = {r["SAMPLE_KEY"]: r["ROLE"] for r in all_rows(meta)}
     for a, b in meta["pairs"]:
         p = pw[(pw.arm_a == a) & (pw.arm_b == b)]
         ps = p[p.sample_key.map(roles) == "sample"]

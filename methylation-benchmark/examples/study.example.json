@@ -1,0 +1,17 @@
+{
+  "title": "Protocol benchmark (example)",
+  "regions": "/path/to/capture_targets.bed",
+  "ingestWorkers": 4,
+  "questions": [
+    {"name": "Q_protocols", "type": "protocols", "description": "EM-seq vs TAPS on the same donor at 100 ng.",
+     "where": {"BIOSAMPLE": "DonorA", "PROTOCOL": ["EMseq", "TAPS"], "INPUT_NG": "100"}},
+    {"name": "Q_input_EMseq", "type": "titration", "description": "EM-seq input titration.",
+     "where": {"PROTOCOL": "EMseq", "BIOSAMPLE": "DonorA"}},
+    {"name": "Q_FFPE", "type": "condition", "factor": "FFPE", "description": "Capture EM-seq vs TAPS on FFPE and fresh; capture panel applied automatically.",
+     "where": {"PROTOCOL": ["EMseq_capture", "TAPS"], "INPUT_NG": ["50", "100"]}},
+    {"name": "Q_vs_public", "type": "reference", "groupBy": "TISSUE", "description": "Study libraries with a public WGBS of the same tissue.",
+     "where": {"TISSUE": "liver", "PROTOCOL": ["EMseq", "TAPS", "public_WGBS"]}, "exclude": {"INPUT_NG": "10", "FFPE": "yes"}},
+    {"name": "Q_windows", "type": "windows", "window": 10000, "minReads": 100,
+     "libraries": {"PROTOCOL": "TAPS", "INPUT_NG": "10"}, "references": {"PROTOCOL": "public_WGBS"}}
+  ]
+}

@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SKILL_NAME = "peak-qc-evaluation"
-SKILL_VERSION = "0.6.0"
+SKILL_VERSION = "0.6.1"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ASSET_DIR = SCRIPT_DIR.parent / "assets"

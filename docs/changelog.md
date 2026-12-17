@@ -2,6 +2,33 @@
 
 Newest entries first.
 
+## 2026-12-17
+
+- **Shared dashboard core 1.1.0** (master in `peak-qc-evaluation`): report-wide search box in the report header, like
+  the search of a Sphinx site. A sample name, rule, flowcell ID or any other word lists every page and section that
+  contains it with a snippet; a result opens the page at that section (tab, table page, collapsed note), highlights
+  the matches and scrolls to the first; Enter opens a results page `#search/<words>`. The index is built in the browser
+  from the rendered pages on first use (offline, no library). Synced to **`peak-qc-evaluation` 0.6.3** (README section
+  "Report search"), **`expression-qc-evaluation` 0.4.2**, **`methylation-qc-evaluation` 0.5.2** and the stylesheet of
+  **`methylation-benchmark` 0.4.1** (no search there: its pages use their own script). Rules, values and outputs
+  unchanged.
+- **`methylation-benchmark` 0.4.0**: study mode `mbench.py study plan|run|summarize` (one library sheet + JSON
+  config -> one benchmark per question with automatic depth matching, capture restriction and reference handling,
+  plus a cross-question summary); design column `COUNTS_ID` (several designs share one ingested work dir),
+  `bedmethyl` adapter (modkit / ENCODE), ingest warnings for channel-swapped counts and 1-based coordinates,
+  `compute`/`all` options `--regions`, `--thinTo`, `--thinSkipArms` and `--pairBy sample|group`, new tables
+  `thinning.tsv` and `protocol_vs_replicate.tsv`, single-arm pair figures shown as NOT APPLICABLE instead of FAILED,
+  BED regions parser skips track/browser lines; `ingest --workers` uses `spawn` workers (a forked worker could
+  deadlock in polars); SKILL.md guidance for protocol benchmarks and recorder pitfalls.
+- **Shared dashboard core 1.0.2** (master in `peak-qc-evaluation`): sample/file names are shown in full in every chart
+  axis, the QC matrix and tooltips (margins grow to fit; scatter point labels stay shortened). Synced to
+  **`peak-qc-evaluation` 0.6.2**, **`expression-qc-evaluation` 0.4.1**, **`methylation-qc-evaluation` 0.5.1** and the
+  stylesheet of **`methylation-benchmark` 0.3.1**. Layout only; rules, values and outputs unchanged.
+
+## 2026-12-16
+
+- **`peak-qc-evaluation` 0.6.1**: SKILL.md hands off to a sample-swap evaluation (`sample-swap-evaluation-std`, when installed) when a control shows enrichment, a replicate outlier has normal library metrics, an IP and a control look inverted in one batch, or a library clusters with another target; such libraries are reported as "compatible with a swap or contamination, not tested". No change to rules or outputs.
+
 ## 2026-12-14
 
 - **`methylation-qc-evaluation` 0.5.0**: for TAPS and Illumina 5-base the non-CpG level is reported as a false-positive background, not conversion; conversion is judged only on a CpG-methylated control, and without one the verdict is capped at ACCEPTABLE.

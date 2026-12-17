@@ -5,7 +5,7 @@ license: CC-BY-NC-SA-4.0
 compatibility: "Requires Python 3.10-3.12 and local filesystem access; no network after setup. Persistent venv under ~/.cache/cursor-skills/expression-qc-evaluation/ (numpy, pandas, scipy, matplotlib, adjustText from requirements.txt) built by scripts/ensure_env.sh. RSeQC is optional and run by the user outside the skill."
 metadata:
   author: Wojciech Rosikiewicz <rosikiewicz@gmail.com>
-  version: "0.4.0"
+  version: "0.4.2"
   status: draft
   last_reviewed: "2026-12-14"
   generated_by: skill-forge

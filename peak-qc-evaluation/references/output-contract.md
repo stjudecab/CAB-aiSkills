@@ -27,7 +27,7 @@ Analysis directory (`--outDir` of `pqc_evaluate.py`, `<runDir>/qc` under the wra
 | `replicates/figures/<target>.spearman.interactive.html` | interactive Spearman heatmap embedded in the report; tick boxes cluster rows and/or columns (values unchanged) |
 | `replicates/figures/supplemental/<target>.spearman.*` | static Spearman heatmap in sample order (300 dpi PNG, vector PDF, 130-dpi web PNG) |
 | `context/context.tsv`, `context.json`, `figures/` | chromatin-state composition and status per sample (only with `--stateBed`) |
-| `<runDir>/QC_results/QC_report.html` (wrapper) or `report/report.html` (direct driver run) | self-contained interactive dashboard (open this first; sidebar, tabs, scrollable tables, scorecards) |
+| `<runDir>/QC_results/QC_report.html` (wrapper) or `report/report.html` (direct driver run) | self-contained interactive dashboard (open this first; sidebar, search box, tabs, scrollable tables, scorecards) |
 | `QC_results/QC_report.md`, `summary.json`, `tables/`, `figures/` | deliverable layout of the wrapper (`--publishDir` of pqc_evaluate.py): Markdown summary, machine summary, TSV/JSON tables (`tables/replicates/` for the replicate analysis), static figures (`figures/replicates/`, `figures/context/`) |
 | `report/report.md`, `summary.json`, `rule_results.tsv` | text report, machine summary, long-format rule results |
 | `run_parameters.json`, `thresholds.used.json` | effective parameters, versions, and the exact rule table used |

@@ -189,7 +189,7 @@
       "kind": "custom_standalone",
       "licenseStatus": "approved",
       "name": "mbench-tests",
-      "notes": "14 unit and end-to-end tests on a synthetic genome, including the dashboard style, exact Gini, threshold tolerance and explanation-panel checks.",
+      "notes": "20 unit and end-to-end tests on a synthetic genome, including the dashboard style, exact Gini, threshold tolerance, explanation-panel checks, bedMethyl and regions, thinning and group pooling, COUNTS_ID reuse, single-arm figures and ingest warnings.",
       "required": true,
       "versionConstraint": null
     },
@@ -400,5 +400,5 @@
   },
   "runtimeRecordSchemaVersion": "1.0",
   "schemaVersion": "1.0",
-  "version": "0.3.0"
+  "version": "0.4.1"
 }

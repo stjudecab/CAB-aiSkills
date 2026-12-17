@@ -174,7 +174,7 @@ Compares biological AI models (foundation models, task-specific predictors, LLM-
 
 ### [methylation-benchmark](methylation-benchmark/README.md)
 
-**Benchmarks two or more ways of producing DNA methylation calls** (pipelines, callers, protocols, kits) on the same samples. Arms from nf-core/methylseq, Bismark, MethylDackel, or TwistBFX-style outputs are projected onto one reference CpG index; reports coverage, concordance by depth (Pearson, **Lin's CCC**, MAE, RMSE), **Bland-Altman** bias, genomic-context differences, replicate reproducibility, and M-bias, with 300-dpi figures and an interactive HTML dashboard.
+**Benchmarks two or more ways of producing DNA methylation calls** (pipelines, callers, protocols, kits) on the same samples. Arms from nf-core/methylseq, Bismark, MethylDackel, bedMethyl (modkit, ENCODE), or TwistBFX-style outputs are projected onto one reference CpG index; reports coverage, concordance by depth (Pearson, **Lin's CCC**, MAE, RMSE), **Bland-Altman** bias, genomic-context differences, replicate reproducibility, and M-bias, with 300-dpi figures and an interactive HTML dashboard.
 
 **Example prompt:** *Benchmark nf-core/methylseq against our Bismark calls for these libraries, split by CpG island, shore, and promoter.*
 

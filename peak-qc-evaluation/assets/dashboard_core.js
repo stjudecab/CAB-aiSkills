@@ -3,13 +3,17 @@ var D = window.QCDATA, NS = 'http://www.w3.org/2000/svg';
 var S = {}; D.samples.forEach(function (s) { S[s.id] = s; });
 var VC = D.verdictColours, STC = D.statusColours;
 var UI = D.ui || {}, CAT = UI.catKey || null;
-var QCX = window.QCX = {pages: [], libraryTabs: [], sampleExtras: [], sampleBanners: []};
+/* QCX.indexing is true while the search index renders a page off-screen (detached, never shown): domain modules can skip side effects such as scrolling. */
+var QCX = window.QCX = {pages: [], libraryTabs: [], sampleExtras: [], sampleBanners: [], indexing: false};
+/* Search state (section "report-wide search" below). IDX.on: an off-screen index render is running (tables unpaged, all tabs drawn, no images). HL: terms highlighted on the shown page. */
+var IDX = {state: 'none', on: false, entries: [], done: 0, total: 0, waiting: []};
+var HL = {terms: null, re: null, pending: null, seq: 0};
 
 /* ---------- helpers ---------- */
 function $(sel, root) { return (root || document).querySelector(sel); }
 function el(tag, attrs, kids) {
   var n = document.createElement(tag);
-  if (attrs) for (var k in attrs) { if (k === 'class') n.className = attrs[k]; else if (k === 'html') n.innerHTML = attrs[k]; else if (k === 'text') n.textContent = attrs[k]; else if (k.indexOf('on') === 0) n.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]); }
+  if (attrs) for (var k in attrs) { if (k === 'class') n.className = attrs[k]; else if (k === 'html') n.innerHTML = attrs[k]; else if (k === 'text') n.textContent = attrs[k]; else if (k.indexOf('on') === 0) n.addEventListener(k.slice(2), attrs[k]); else if (IDX.on && k === 'src' && tag === 'img') continue; else if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]); }
   (kids || []).forEach(function (c) { if (c !== null && c !== undefined) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
   return n;
 }
@@ -29,7 +33,7 @@ function statusBadge(st) { return '<span class="status" style="background:' + (S
 function gradeBadge(g) { return '<span class="grade" title="' + esc(D.grades[g] || '') + '">' + g + '</span>'; }
 function palette(n) { var base = ['#0072B2', '#E69F00', '#009E73', '#D55E00', '#CC79A7', '#56B4E9', '#8c6d00', '#444444']; var out = base.slice(0, Math.min(n, 8)); for (var i = 8; i < n; i++) out.push('hsl(' + ((i * 137.5) % 360).toFixed(0) + ',55%,45%)'); return out; }
 function uniq(a) { var s = {}, o = []; a.forEach(function (x) { if (!s[x]) { s[x] = 1; o.push(x); } }); return o; }
-function tip(html, ev) { var t = $('#tip'); if (html === null) { t.style.display = 'none'; return; } t.innerHTML = html; t.style.display = 'block'; var x = ev.clientX + 14, y = ev.clientY + 14; var w = t.offsetWidth, h = t.offsetHeight; if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + h > innerHeight - 8) y = ev.clientY - h - 14; t.style.left = x + 'px'; t.style.top = y + 'px'; }
+function tip(html, ev) { var t = $('#tip'); if (html === null) { t.style.display = 'none'; return; } t.innerHTML = html; t.style.maxWidth = ''; t.style.display = 'block'; var need = 0; t.querySelectorAll('b').forEach(function (b) { need = Math.max(need, b.offsetWidth); }); if (need + 22 > 340) t.style.maxWidth = Math.min(need + 22, innerWidth - 24) + 'px'; var x = ev.clientX + 14, y = ev.clientY + 14; var w = t.offsetWidth, h = t.offsetHeight; if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + h > innerHeight - 8) y = ev.clientY - h - 14; t.style.left = x + 'px'; t.style.top = y + 'px'; }
 function hover(node, htmlFn, onEnter, onLeave) {
   node.addEventListener('mousemove', function (ev) { tip(typeof htmlFn === 'function' ? htmlFn(ev) : htmlFn, ev); });
   node.addEventListener('mouseenter', function () { if (onEnter) onEnter(); });
@@ -71,18 +75,22 @@ function legend(mode, off, onchange) {
 }
 
 /* ---------- tabs ---------- */
+/* Panes render on first view. For the search index (IDX.on) every pane renders at once, synchronously. root.tabDefs / root.panes let the search open the tab that holds a match. */
 function tabs(defs, initial) {
   var bar = el('div', {class: 'tabs'}), panes = el('div'), btns = {}, pn = {}, done = {};
-  function show(id) { defs.forEach(function (d) { btns[d.id].classList.toggle('active', d.id === id); pn[d.id].classList.toggle('active', d.id === id); }); if (!done[id]) { done[id] = 1; var d0 = defs.filter(function (d) { return d.id === id; })[0]; d0.render(pn[id]); } }
-  defs.forEach(function (d) { btns[d.id] = el('button', {class: 'tab', text: d.label, onclick: function () { show(d.id); }}); pn[d.id] = el('div', {class: 'tabpane'}); bar.appendChild(btns[d.id]); panes.appendChild(pn[d.id]); });
-  var root = el('div', {}, [bar, panes]); setTimeout(function () { show(initial || defs[0].id); }, 0); root.show = show; return root;
+  function show(id) { defs.forEach(function (d) { btns[d.id].classList.toggle('active', d.id === id); pn[d.id].classList.toggle('active', d.id === id); }); if (!done[id]) { done[id] = 1; var d0 = defs.filter(function (d) { return d.id === id; })[0]; d0.render(pn[id]); if (HL.re && !IDX.on) markText(pn[id], HL.re); } }
+  defs.forEach(function (d) { btns[d.id] = el('button', {class: 'tab', text: d.label, onclick: function () { show(d.id); }}); pn[d.id] = el('div', {class: 'tabpane', 'data-tab': d.id}); bar.appendChild(btns[d.id]); panes.appendChild(pn[d.id]); });
+  var root = el('div', {class: 'tabset'}, [bar, panes]); root.show = show; root.tabDefs = defs; root.panes = pn;
+  if (IDX.on) defs.forEach(function (d) { done[d.id] = 1; d.render(pn[d.id]); }); else setTimeout(function () { show(initial || defs[0].id); }, 0);
+  return root;
 }
 
 /* ---------- wide table with top scrollbar, sticky columns, sorting, filtering, paging ---------- */
 function dataTable(cfg) {
   /* cfg: columns [{key,label,group,num,wrap,sticky,html:function(row)->string,sort:function(row)->value,cls:function(row)->string}], rows, pageSize, csvName, searchKeys */
-  var state = {sort: null, desc: false, page: 0, ps: cfg.pageSize || 25, q: '', hidden: {}};
-  var root = el('div'), tool = el('div', {class: 'toolbar'}), topbar = el('div', {class: 'tscroll-top'}, [el('div')]), wrap = el('div', {class: 'tscroll'}), pager = el('div', {class: 'pager'});
+  /* For the search index (IDX.on) a table shows all rows, so every row is searchable; root.revealRow turns a paged table to the first row with a search match. */
+  var state = {sort: null, desc: false, page: 0, ps: IDX.on ? 0 : (cfg.pageSize || 25), q: '', hidden: {}};
+  var root = el('div', {class: 'dtable'}), tool = el('div', {class: 'toolbar'}), topbar = el('div', {class: 'tscroll-top'}, [el('div')]), wrap = el('div', {class: 'tscroll'}), pager = el('div', {class: 'pager'});
   var search = el('input', {type: 'search', placeholder: 'Filter rows...', oninput: function () { state.q = search.value.toLowerCase(); state.page = 0; draw(); }});
   tool.appendChild(search);
   (cfg.toolbar || []).forEach(function (t) { tool.appendChild(t); });
@@ -104,8 +112,10 @@ function dataTable(cfg) {
     if (state.sort) { var c = state.sort, f = c.sort || function (r) { return r[c.key]; }; rows = rows.slice().sort(function (a, b) { var x = f(a), y = f(b); var nx = isNum(x), ny = isNum(y); var r = (nx && ny) ? x - y : (nx ? -1 : ny ? 1 : String(x).localeCompare(String(y))); return state.desc ? -r : r; }); }
     return rows;
   }
+  function shownCols() { return cfg.columns.filter(function (c) { return !c.group || !state.hidden[c.group]; }); }
+  function cellHtml(c, r) { return c.html ? c.html(r) : esc(r[c.key] === undefined ? '' : r[c.key]); }
   function draw() {
-    var cols = cfg.columns.filter(function (c) { return !c.group || !state.hidden[c.group]; });
+    var cols = shownCols();
     var rows = filtered(), ps = state.ps === 0 ? rows.length || 1 : state.ps, pages = Math.max(1, Math.ceil(rows.length / ps)); if (state.page >= pages) state.page = pages - 1;
     var slice = rows.slice(state.page * ps, state.page * ps + ps);
     var t = el('table', {class: 'dt'}), thead = el('thead'), body = el('tbody');
@@ -122,12 +132,12 @@ function dataTable(cfg) {
       var tr = el('tr', cfg.onRow ? {onclick: function () { cfg.onRow(r); }, style: 'cursor:pointer'} : {});
       cols.forEach(function (c, idx) {
         var cls = (c.num ? 'num ' : '') + (c.sticky ? (idx === 0 ? 'sticky ' : 'sticky2 ') : '') + (c.wrap ? 'wrap ' : '') + (c.cls ? c.cls(r) : '');
-        var td = el('td', {class: cls.trim(), html: c.html ? c.html(r) : esc(r[c.key] === undefined ? '' : r[c.key])});
+        var td = el('td', {class: cls.trim(), html: cellHtml(c, r)});
         tr.appendChild(td);
       });
       body.appendChild(tr);
     });
-    t.appendChild(thead); t.appendChild(body); wrap.innerHTML = ''; wrap.appendChild(t);
+    t.appendChild(thead); t.appendChild(body); if (HL.re && !IDX.on) markText(t, HL.re); wrap.innerHTML = ''; wrap.appendChild(t);
     /* sticky offsets for second sticky column */
     var firstW = 0; var ths = t.querySelectorAll('thead tr:last-child th'); if (ths.length) { var acc = 0; for (var q = 0; q < ths.length; q++) { if (ths[q].classList.contains('sticky') || ths[q].classList.contains('sticky2')) { ths[q].style.left = acc + 'px'; t.querySelectorAll('tbody tr').forEach(function (tr0, ri) { if (tr0.children[q]) tr0.children[q].style.left = acc + 'px'; }); acc += ths[q].offsetWidth; } } }
     topbar.firstChild.style.width = t.scrollWidth + 'px'; topbar.style.display = t.scrollWidth > wrap.clientWidth + 2 ? 'block' : 'none';
@@ -141,8 +151,17 @@ function dataTable(cfg) {
       pager.appendChild(el('button', {class: 'btn sm', text: 'next ›', onclick: function () { if (state.page < pages - 1) { state.page++; draw(); } }}));
     }
   }
+  /* terms: lower-case search terms. Turns to the page of the first (filtered, sorted) row whose shown text contains one of them; returns whether a row matched. */
+  function revealRow(terms) {
+    var rows = filtered(), cols = shownCols(), ps = state.ps === 0 ? rows.length || 1 : state.ps, scratch = document.createElement('div');
+    for (var i = 0; i < rows.length; i++) {
+      var txt = cols.map(function (c) { scratch.innerHTML = cellHtml(c, rows[i]); return textOf(scratch); }).join(' ').toLowerCase();
+      if (terms.some(function (q) { return txt.indexOf(q) >= 0; })) { if (Math.floor(i / ps) !== state.page) { state.page = Math.floor(i / ps); draw(); } return true; }
+    }
+    return false;
+  }
   root.appendChild(tool); root.appendChild(topbar); root.appendChild(wrap); root.appendChild(pager);
-  root.redraw = draw; root.state = state; setTimeout(draw, 0); draw();
+  root.redraw = draw; root.state = state; root.revealRow = revealRow; if (!IDX.on) setTimeout(draw, 0); draw();
   return root;
 }
 
@@ -191,7 +210,7 @@ function lineChart(o) {
 function barExplorer(metric, order, off, onClickSample) {
   var rows = D.samples.filter(function (s) { return !off[colorKey(s)]; }).map(function (s) { return {s: s, v: s.metrics[metric.key]}; });
   rows.sort(function (a, b) { if (order === 'name') return a.s.name.localeCompare(b.s.name); if (order === 'group') return a.s.group.localeCompare(b.s.group) || a.s.name.localeCompare(b.s.name); if (order === 'verdict') return D.verdictOrder.indexOf(a.s.verdict) - D.verdictOrder.indexOf(b.s.verdict); var x = isNum(a.v) ? a.v : -Infinity, y = isNum(b.v) ? b.v : -Infinity; return order === 'asc' ? x - y : y - x; });
-  var rh = 20, W = 880, m = {l: 190, r: 40, t: 24 + (limitLines(metric.key).length > 3 ? 11 * Math.min(limitLines(metric.key).length, 6) : 0), b: 38}, H = m.t + m.b + rh * rows.length, svg = newSvg(W, Math.max(H, 120));
+  var rh = 20, LW = labW(rows.map(function (r) { return r.s.name; }), 11.5, 190), W = 690 + LW, m = {l: LW, r: 40, t: 24 + (limitLines(metric.key).length > 3 ? 11 * Math.min(limitLines(metric.key).length, 6) : 0), b: 38}, H = m.t + m.b + rh * rows.length, svg = newSvg(W, Math.max(H, 120));
   var vals = rows.map(function (r) { return r.v; }).filter(isNum), lines = limitLines(metric.key);
   var lo = Math.min.apply(null, vals.concat(lines.map(function (l) { return l.v; })).concat([0])), hi = Math.max.apply(null, vals.concat(lines.map(function (l) { return l.v; })));
   if (!isFinite(lo)) { lo = 0; hi = 1; } hi += (hi - lo) * 0.05 || 1; var xs = scaleLin(lo, hi, m.l, W - m.r);
@@ -200,7 +219,7 @@ function barExplorer(metric, order, off, onClickSample) {
   rows.forEach(function (r, i) {
     var y = m.t + i * rh + rh / 2, c = colorOf(r.s);
     if (i % 2 === 0) svg.appendChild(sv('rect', {x: 0, y: y - rh / 2, width: W, height: rh, fill: '#f8fafc'}));
-    var lab = sv('text', {x: m.l - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 11.5, fill: '#17202e', text: r.s.name.length > 26 ? r.s.name.slice(0, 25) + '…' : r.s.name}); lab.style.cursor = 'pointer'; lab.addEventListener('click', function () { onClickSample(r.s.id); }); svg.appendChild(lab);
+    var lab = sv('text', {x: m.l - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 11.5, fill: '#17202e', text: r.s.name}); lab.style.cursor = 'pointer'; lab.addEventListener('click', function () { onClickSample(r.s.id); }); svg.appendChild(lab);
     if (isNum(r.v)) { var g = sv('g'); g.appendChild(sv('rect', {x: xs(Math.min(0, lo)), y: y - 5, width: Math.max(1, xs(r.v) - xs(Math.min(0, lo))), height: 10, fill: c, opacity: 0.8, rx: 2})); g.appendChild(sv('circle', {cx: xs(r.v), cy: y, r: 5, fill: c, stroke: '#fff'})); hover(g, function () { return sampleTip(r.s, esc(metric.label) + ': <b>' + fmt(r.v) + '</b>'); }); g.style.cursor = 'pointer'; g.addEventListener('click', function () { onClickSample(r.s.id); }); svg.appendChild(g); }
     else svg.appendChild(sv('text', {x: m.l + 4, y: y + 4, 'font-size': 11, fill: '#a4adbb', text: 'n/a'}));
   });
@@ -241,8 +260,8 @@ function scatterChart(xm, ym, off, onClickSample) {
 
 function heatmap(o) {
   /* o: labels[], matrix[][], order[], vmin, vmax, strip[] colours, tip(i,j), onClickLabel, title */
-  var n = o.order.length, cell = Math.max(11, Math.min(64, Math.floor(760 / n))), ml = Math.min(220, 14 + 7 * Math.max.apply(null, o.labels.map(function (l) { return l.length; }))), mt = Math.min(200, 20 + 6.2 * Math.max.apply(null, o.labels.map(function (l) { return l.length; })));
-  if (cell < 14) { ml = 90; mt = 90; } var sw = 8, W = ml + sw + 6 + n * cell + 90, H = mt + sw + 6 + n * cell + 20, svg = newSvg(W, H);
+  var n = o.order.length, cell = Math.max(11, Math.min(64, Math.floor(760 / n))), fsz = Math.min(11.5, cell - 1), Lmax = Math.max.apply(null, o.labels.map(function (l) { return l.length; })), ml = Math.ceil(14 + 0.6 * fsz * Lmax), mt = Math.ceil(20 + 0.53 * fsz * Lmax);
+  var sw = 8, W = ml + sw + 6 + n * cell + 90, H = mt + sw + 6 + n * cell + 20, svg = newSvg(W, H);
   var vmin = o.vmin, vmax = o.vmax;
   function colour(v) { if (!isNum(v)) return '#eef1f6'; var t = Math.max(0, Math.min(1, (v - vmin) / (vmax - vmin || 1))); var st = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]], p = t * 4, i = Math.min(3, Math.floor(p)), f = p - i; return 'rgb(' + [0, 1, 2].map(function (k) { return Math.round(st[i][k] + (st[i + 1][k] - st[i][k]) * f); }).join(',') + ')'; }
   var ox = ml + sw + 6, oy = mt + sw + 6;
@@ -252,10 +271,10 @@ function heatmap(o) {
       hover(rect, function () { return o.tip(ri, ci); }); svg.appendChild(rect);
       if (cell >= 36 && isNum(v) && ri !== ci) svg.appendChild(sv('text', {x: ox + c * cell + cell / 2, y: oy + r * cell + cell / 2 + 4, 'text-anchor': 'middle', 'font-size': 10, fill: (v - vmin) / (vmax - vmin || 1) > 0.6 ? '#101820' : '#fff', 'pointer-events': 'none', text: v.toFixed(3)}));
     });
-    var t = sv('text', {x: ml - 4, y: oy + r * cell + cell / 2 + 4, 'text-anchor': 'end', 'font-size': Math.min(11.5, cell - 1), fill: '#17202e', text: o.labels[ri].length > 30 ? o.labels[ri].slice(0, 29) + '…' : o.labels[ri]}); if (o.onClickLabel) { t.style.cursor = 'pointer'; t.addEventListener('click', function () { o.onClickLabel(ri); }); } svg.appendChild(t);
+    var t = sv('text', {x: ml - 4, y: oy + r * cell + cell / 2 + 4, 'text-anchor': 'end', 'font-size': Math.min(11.5, cell - 1), fill: '#17202e', text: o.labels[ri]}); if (o.onClickLabel) { t.style.cursor = 'pointer'; t.addEventListener('click', function () { o.onClickLabel(ri); }); } svg.appendChild(t);
     svg.appendChild(sv('rect', {x: ml, y: oy + r * cell, width: sw, height: cell - 1, fill: o.strip[ri]}));
     svg.appendChild(sv('rect', {x: ox + r * cell, y: mt, width: cell - 1, height: sw, fill: o.strip[ri]}));
-    svg.appendChild(sv('text', {transform: 'translate(' + (ox + r * cell + cell / 2 + 4) + ',' + (mt - 4) + ') rotate(-60)', 'font-size': Math.min(11.5, cell - 1), fill: '#17202e', text: o.labels[ri].length > 30 ? o.labels[ri].slice(0, 29) + '…' : o.labels[ri]}));
+    svg.appendChild(sv('text', {transform: 'translate(' + (ox + r * cell + cell / 2 + 4) + ',' + (mt - 4) + ') rotate(-60)', 'font-size': Math.min(11.5, cell - 1), fill: '#17202e', text: o.labels[ri]}));
   });
   var lx = ox + n * cell + 24, gid = 'g' + Math.floor(Math.random() * 1e6), defs = sv('defs'), lg = sv('linearGradient', {id: gid, x1: 0, y1: 1, x2: 0, y2: 0});
   [0, .25, .5, .75, 1].forEach(function (t) { lg.appendChild(sv('stop', {offset: t * 100 + '%', 'stop-color': colour(vmin + t * (vmax - vmin))})); }); defs.appendChild(lg); svg.appendChild(defs);
@@ -275,6 +294,8 @@ function goSample(id) { location.hash = '#sample/' + encodeURIComponent(id); }
 function card(title, cap, body, tools) { var c = el('div', {class: 'card'}); if (tools) c.appendChild(tools); if (title) c.appendChild(el('h3', {text: title})); if (cap) c.appendChild(el('p', {class: 'cap', html: cap})); if (body) c.appendChild(body); return c; }
 function pageHead(t, lead) { return [el('h2', {class: 'title', text: t}), el('p', {class: 'lead', html: lead || ''})]; }
 function svgBox(svg) { return el('div', {class: 'svgwrap'}, [svg]); }
+/* Left margin (px) that fits the longest label in full at font size px (about 0.6 em per character), never below min. Labels are never truncated. */
+function labW(texts, px, min) { var L = Math.max.apply(null, texts.map(function (t) { return String(t).length; }).concat([0])); return Math.max(min || 0, Math.ceil(16 + 0.6 * px * L)); }
 function metricSelect(val, cb, only) { var sel = el('select', {onchange: function () { cb(sel.value); }}), cats = uniq(D.metricDefs.map(function (m) { return m.cat; })); cats.forEach(function (c) { var og = el('optgroup', {label: c}); D.metricDefs.filter(function (m) { return m.cat === c && (!only || only(m)); }).forEach(function (m) { og.appendChild(el('option', {value: m.key, text: m.label + (m.unit ? ' (' + m.unit + ')' : '')})); }); if (og.children.length) sel.appendChild(og); }); sel.value = val; return sel; }
 function hasData(key) { return D.samples.some(function (s) { return isNum(s.metrics[key]); }); }
 function median(a) { a = a.filter(isNum).sort(function (x, y) { return x - y; }); if (!a.length) return NaN; var h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2; }
@@ -349,10 +370,10 @@ function qcMatrix() {
   var order = 'verdict', box = el('div', {class: 'svgwrap'}), holder = el('div');
   function draw() {
     var ss = D.samples.slice().sort(function (a, b) { return order === 'name' ? a.name.localeCompare(b.name) : order === 'group' ? a.group.localeCompare(b.group) || a.name.localeCompare(b.name) : D.verdictOrder.indexOf(a.verdict) - D.verdictOrder.indexOf(b.verdict) || b.nFail - a.nFail || b.nWarn - a.nWarn; });
-    var cw = 26, rh = 20, ml = 190, mt = 230, W = ml + rules.length * cw + 20, H = mt + ss.length * rh + 20, svg = newSvg(W, H);
-    rules.forEach(function (r, j) { svg.appendChild(sv('text', {transform: 'translate(' + (ml + j * cw + cw / 2 + 4) + ',' + (mt - 6) + ') rotate(-60)', 'font-size': 11, fill: '#17202e', text: r.title.length > 34 ? r.title.slice(0, 33) + '…' : r.title})); });
+    var cw = 26, rh = 20, ml = labW(ss.map(function (s) { return s.name; }), 11.5, 190), tl = 0.56 * 11 * Math.max.apply(null, rules.map(function (r) { return r.title.length; }).concat([10])), mt = Math.ceil(20 + 0.87 * tl), W = ml + rules.length * cw + Math.ceil(20 + 0.5 * tl), H = mt + ss.length * rh + 20, svg = newSvg(W, H);
+    rules.forEach(function (r, j) { svg.appendChild(sv('text', {transform: 'translate(' + (ml + j * cw + cw / 2 + 4) + ',' + (mt - 6) + ') rotate(-60)', 'font-size': 11, fill: '#17202e', text: r.title})); });
     ss.forEach(function (s, i) {
-      var y = mt + i * rh; var t = sv('text', {x: ml - 8, y: y + 14, 'text-anchor': 'end', 'font-size': 11.5, fill: '#17202e', text: s.name.length > 26 ? s.name.slice(0, 25) + '…' : s.name}); t.style.cursor = 'pointer'; t.addEventListener('click', function () { goSample(s.id); }); svg.appendChild(t);
+      var y = mt + i * rh; var t = sv('text', {x: ml - 8, y: y + 14, 'text-anchor': 'end', 'font-size': 11.5, fill: '#17202e', text: s.name}); t.style.cursor = 'pointer'; t.addEventListener('click', function () { goSample(s.id); }); svg.appendChild(t);
       svg.appendChild(sv('rect', {x: ml - 6, y: y + 2, width: 4, height: rh - 4, fill: VC[s.verdict]}));
       rules.forEach(function (r, j) {
         var res = null; s.results.forEach(function (x) { if (x.rule === r.id) res = x; });
@@ -563,36 +584,272 @@ function buildPages() {
   PAGES.push({group: 'Quality', id: 'replicates', label: pageLabel('replicates'), ico: '≡', render: pageReplicates});
   if (D.inventory && D.inventory.tests && D.inventory.tests.length) PAGES.push({group: 'Evidence', id: 'evidence', label: pageLabel('evidence'), ico: '✓', render: pageEvidence});
   PAGES.push({group: 'Reference', id: 'methods', label: pageLabel('methods'), ico: '§', render: pageMethods}, {group: 'Reference', id: 'provenance', label: pageLabel('provenance'), ico: 'ⓘ', render: pageProvenance});
+  PAGES.push({group: 'Reference', id: 'search', label: 'Search results', ico: '⌕', render: pageSearch, hidden: true});
 }
 
 function buildNav() {
   var side = $('#nav'); side.innerHTML = ''; var last = '';
-  PAGES.forEach(function (p) { if (p.group !== last) { side.appendChild(el('div', {class: 'navgroup', text: p.group})); last = p.group; } var a = el('a', {class: 'navitem', href: '#' + p.id, 'data-id': p.id}, [el('span', {class: 'ico', text: p.ico}), p.label]); if (p.badge) a.appendChild(el('span', {class: 'badge', text: p.badge})); a.addEventListener('click', function () { $('aside.side').classList.remove('open'); }); side.appendChild(a); });
+  PAGES.forEach(function (p) { if (p.hidden) return; if (p.group !== last) { side.appendChild(el('div', {class: 'navgroup', text: p.group})); last = p.group; } var a = el('a', {class: 'navitem', href: '#' + p.id, 'data-id': p.id}, [el('span', {class: 'ico', text: p.ico}), p.label]); if (p.badge) a.appendChild(el('span', {class: 'badge', text: p.badge})); a.addEventListener('click', function () { $('aside.side').classList.remove('open'); }); side.appendChild(a); });
 }
+/* '#page/arg': arg is the sample ID for 'sample', the query for 'search', and passed to other pages as render(root, arg). A route
+   started by a search result (HL.pending) keeps the search terms highlighted and reveals the section; any other route clears them. */
 function route() {
-  var h = location.hash.replace(/^#/, '') || 'overview', parts = h.split('/'), id = parts[0], arg = parts[1] ? decodeURIComponent(parts[1]) : null, p = PAGES.filter(function (x) { return x.id === id; })[0] || PAGES[0];
+  var h = location.hash.replace(/^#/, '') || 'overview', parts = h.split('/'), id = parts[0], arg = parts[1] ? decodeURIComponent(parts.slice(1).join('/')) : null, p = PAGES.filter(function (x) { return x.id === id; })[0] || PAGES[0];
+  var hit = HL.pending; HL.pending = null; HL.seq++; HL.terms = hit ? hit.terms : null; HL.re = hit ? termRe(hit.terms) : null;
   document.querySelectorAll('.navitem').forEach(function (a) { a.classList.toggle('active', a.getAttribute('data-id') === p.id); });
   var main = $('#page'); main.innerHTML = ''; tip(null); window.scrollTo(0, 0);
-  try { if (p.id === 'sample') pageSample(main, arg || D.samples[0].id); else p.render(main); } catch (e) { main.appendChild(el('div', {class: 'callout bad'}, ['This page failed to render: ' + e.message])); if (window.console) console.error(e); }
+  try { if (p.id === 'sample') pageSample(main, arg || D.samples[0].id); else p.render(main, arg); } catch (e) { main.appendChild(el('div', {class: 'callout bad'}, ['This page failed to render: ' + e.message])); if (window.console) console.error(e); }
   document.title = p.label + ' | ' + D.meta.title;
+  if (hit) revealHit(hit);
 }
 window.addEventListener('hashchange', route);
 document.addEventListener('DOMContentLoaded', function () {
   buildPages(); buildNav(); $('#hamb').addEventListener('click', function () { $('aside.side').classList.toggle('open'); });
   $('#btn-print').addEventListener('click', function () { window.print(); });
+  installSearch();
   route();
 });
-window.QCDASH = {route: route, pages: function () { return PAGES; }};
+window.QCDASH = {route: route, pages: function () { return PAGES; }, buildIndex: buildIndex, search: function (q) { return runSearch(q).hits; }, index: function () { return IDX; }};
+
+/* ---------- report-wide search ---------- */
+/* Like the search of a Sphinx site, offline and without libraries. The index is built once, on first use (focus of the search box
+   or a '#search/...' link): every page (built-in pages, QCX.pages, one page per sample) is rendered into a detached element with
+   IDX.on / QCX.indexing set, so tables show all rows, every tab is drawn and no image is decoded. Its text is stored by section:
+   the loose text of a page or tab pane, each card (.card) and, recursively, each tab pane. A section is addressed by a path of
+   steps ({t: tabset ordinal, id: tab id}, {c: card ordinal} or {l: 1} for loose text) that is valid again on the live page.
+   Matching: case-insensitive substring; with several words a section must contain all of them. An exact sample name or ID puts that
+   sample's page first. Opening a result routes to '#page' or '#sample/<id>', opens the tab, turns a paged table to the first
+   matching row, opens a collapsed <details>, highlights every match on the page and scrolls the first match of the section into view. */
+var SKIPSEL = 'svg,script,style,select,option,button,input,textarea,noscript,.toolbar,.pager,.tabs,.figtools,.tscroll-top,.scrollhint,.noindex';
+var BLOCKTAG = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|BR|CAPTION|DD|DETAILS|DIV|DL|DT|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|HR|IMG|LI|MAIN|NAV|OL|P|PRE|SECTION|SUMMARY|TABLE|TBODY|TD|TFOOT|TH|THEAD|TR|UL)$/;
+var SEPSEL = '.scope,.chip,.pill,.status,.grade,.badge';
+function frag(nodes) { return nodes.reduce(function (f, n) { f.appendChild(n); return f; }, document.createDocumentFragment()); }
+/* Visible text of a node: controls, charts (SVG) and nested tab sets are skipped (and cards when skipCards); block elements and labels styled apart (chips, pills, callout scopes) are separated by a space. */
+function textOf(root, skipCards) {
+  var out = [];
+  (function walk(n) {
+    for (var c = n.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3) out.push(c.nodeValue);
+      else if (c.nodeType === 1) {
+        if (c.matches(SKIPSEL) || c.classList.contains('tabset') || (skipCards && c.classList.contains('card'))) continue;
+        var blk = BLOCKTAG.test(c.tagName) || c.matches(SEPSEL); if (blk) out.push(' '); walk(c); if (blk) out.push(' ');
+      }
+    }
+  })(root);
+  return out.join('').replace(/\s+/g, ' ').trim();
+}
+/* Outermost cards and the tab sets of one scope (page root or tab pane), in document order; panes of nested tab sets are other scopes. */
+function scopeParts(scope) {
+  var cards = [], sets = [];
+  (function walk(n, inCard) {
+    for (var c = n.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.namespaceURI === NS) continue;
+      if (c.classList.contains('tabset')) { sets.push(c); continue; }
+      var isCard = !inCard && c.classList.contains('card'); if (isCard) cards.push(c);
+      walk(c, inCard || isCard);
+    }
+  })(scope, false);
+  return {cards: cards, sets: sets};
+}
+function cardTitle(c) { for (var k = c.firstElementChild; k; k = k.nextElementSibling) if (/^H[2-4]$/.test(k.tagName)) return k.textContent.replace(/\s+/g, ' ').trim(); return ''; }
+function indexScope(scope, path, tabsAt, task, out) {
+  var parts = scopeParts(scope), loose = textOf(scope, true);
+  function add(step, title, text) { out.push({page: task.id, arg: task.arg, label: task.label, order: task.order, path: path.concat([step]), tabs: tabsAt, title: title, text: text, low: text.toLowerCase()}); }
+  if (loose) add({l: 1}, '', loose);
+  parts.cards.forEach(function (c, i) { var t = textOf(c, false); if (t) add({c: i}, cardTitle(c) || (i === 0 ? 'Summary' : (t.length > 50 ? t.slice(0, 48) + '…' : t)), t); });
+  parts.sets.forEach(function (s, j) { (s.tabDefs || []).forEach(function (d) { indexScope(s.panes[d.id], path.concat([{t: j, id: d.id}]), tabsAt.concat([d.label]), task, out); }); });
+}
+function indexTasks() {
+  var tasks = [];
+  PAGES.forEach(function (p) {
+    if (p.hidden) return;
+    if (p.id === 'sample') D.samples.forEach(function (s) { tasks.push({id: 'sample', arg: s.id, label: p.label + ': ' + s.name, sample: true}); });
+    else if (p.render) tasks.push({id: p.id, arg: null, label: p.label, render: p.render});
+  });
+  tasks.forEach(function (t, i) { t.order = i; });
+  return tasks;
+}
+function indexOne(task) {
+  var root = el('div'), out = [];
+  IDX.on = QCX.indexing = true;
+  try { if (task.sample) pageSample(root, task.arg); else task.render(root, null); indexScope(root, [], [], task, out); }
+  catch (e) { if (window.console) console.warn('search index: page "' + task.label + '" could not be rendered', e); }
+  finally { IDX.on = QCX.indexing = false; }
+  Array.prototype.push.apply(IDX.entries, out);
+}
+/* Builds the index in chunks of about 30 ms so the page stays responsive; onDone runs when it is complete (at once if it is). */
+function buildIndex(onDone) {
+  if (onDone) IDX.waiting.push(onDone);
+  if (IDX.state === 'ready') { var w0 = IDX.waiting; IDX.waiting = []; w0.forEach(function (f) { f(); }); return; }
+  if (IDX.state === 'building') return;
+  var tasks = indexTasks(), i = 0; IDX.state = 'building'; IDX.total = tasks.length; IDX.done = 0; IDX.entries = [];
+  (function step() {
+    var t0 = Date.now();
+    while (i < tasks.length && Date.now() - t0 < 30) { indexOne(tasks[i++]); IDX.done = i; }
+    searchProgress();
+    if (i < tasks.length) { setTimeout(step, 0); return; }
+    IDX.state = 'ready'; var w = IDX.waiting; IDX.waiting = []; w.forEach(function (f) { f(); });
+  })();
+}
+function searchTerms(q) { var out = []; String(q || '').toLowerCase().split(/\s+/).forEach(function (t) { if (t && out.indexOf(t) < 0) out.push(t); }); return out; }
+function termRe(terms) { return new RegExp(terms.slice().sort(function (a, b) { return b.length - a.length; }).map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'gi'); }
+/* Returns {terms, hits}: index entries (sections) that contain every term, in navigation order. Needs a query of two or more characters. */
+function runSearch(q) {
+  var terms = searchTerms(q), ql = terms.join(' ');
+  if (ql.replace(/\s/g, '').length < 2) return {terms: terms, hits: []};
+  var hits = IDX.entries.filter(function (e) { return terms.every(function (t) { return e.low.indexOf(t) >= 0; }); });
+  var exact = D.samples.filter(function (s) { return String(s.id).toLowerCase() === ql || String(s.name).toLowerCase() === ql; })[0];
+  if (exact) { var own = hits.filter(function (e) { return e.page === 'sample' && e.arg === exact.id; }); hits = own.concat(hits.filter(function (e) { return own.indexOf(e) < 0; })); }
+  return {terms: terms, hits: hits};
+}
+function hlHtml(s, re) { var out = '', last = 0, m; re.lastIndex = 0; while ((m = re.exec(s))) { if (!m[0].length) { re.lastIndex++; continue; } out += esc(s.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>'; last = m.index + m[0].length; } return out + esc(s.slice(last)); }
+/* About 200 characters of the section text around the first match, cut at spaces, matches marked. */
+function snippet(text, terms, re) {
+  var low = text.toLowerCase(), pos = -1;
+  terms.forEach(function (t) { var p = low.indexOf(t); if (p >= 0 && (pos < 0 || p < pos)) pos = p; });
+  var a = Math.max(0, pos - 70), b = Math.min(text.length, a + 200), sa = a > 0 ? text.indexOf(' ', a) : -1, sb = b < text.length ? text.lastIndexOf(' ', b) : -1;
+  if (sa > 0 && sa < pos && sa - a < 20) a = sa + 1; if (sb > pos && b - sb < 20) b = sb;
+  return (a > 0 ? '… ' : '') + hlHtml(text.slice(a, b), re) + (b < text.length ? ' …' : '');
+}
+function hitHref(e) { return '#' + e.page + (e.arg !== null && e.arg !== undefined ? '/' + encodeURIComponent(e.arg) : ''); }
+function hitCrumb(e, withPage) { var c = (withPage ? [e.label] : []).concat(e.tabs); if (e.title) c.push(e.title); else if (!withPage) c.push('Page text'); return c.join(' › '); }
+function hitLink(e, terms, re, withPage) {
+  var a = el('a', {class: 'qitem', href: hitHref(e), html: '<span class="qcrumb">' + esc(hitCrumb(e, withPage)) + '</span><span class="qsnip">' + snippet(e.text, terms, re) + '</span>'});
+  a.addEventListener('click', function (ev) { if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; ev.preventDefault(); openHit(e, terms); });
+  return a;
+}
+/* Route to the page of a hit; route() then reveals it. Setting the current hash fires no hashchange, so that case routes directly. */
+function openHit(e, terms) {
+  hidePanel(); if (QS.input) QS.input.blur();
+  var pend = {path: e.path, terms: terms, q: terms.join(' ')}, h = hitHref(e); HL.pending = pend;
+  if ((location.hash || '#overview') === h) route(); else { location.hash = h; setTimeout(function () { if (HL.pending === pend) route(); }, 150); }
+}
+function goSearchPage(q) { var h = '#search/' + encodeURIComponent(q); hidePanel(); if (location.hash === h) route(); else location.hash = h; }
+
+/* Highlighting on the shown page: <mark class="qhl"> around every match in visible text (not in controls or charts). */
+function markText(root, re) {
+  var skip = SKIPSEL + ',mark.qhl,.hlbar,.qsearch', nodes = [], n, count = 0;
+  var w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {acceptNode: function (x) { return x.nodeType === 1 ? (x.matches(skip) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP) : (x.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP); }});
+  while ((n = w.nextNode())) nodes.push(n);
+  nodes.forEach(function (t) {
+    var s = t.nodeValue, last = 0, m, f = null; re.lastIndex = 0;
+    while ((m = re.exec(s))) { if (!m[0].length) { re.lastIndex++; continue; } f = f || document.createDocumentFragment(); if (m.index > last) f.appendChild(document.createTextNode(s.slice(last, m.index))); f.appendChild(el('mark', {class: 'qhl', text: m[0]})); last = m.index + m[0].length; count++; }
+    if (f) { if (last < s.length) f.appendChild(document.createTextNode(s.slice(last))); t.parentNode.replaceChild(f, t); }
+  });
+  return count;
+}
+function unmarkText(root) { root.querySelectorAll('mark.qhl').forEach(function (m) { var p = m.parentNode; p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); }); }
+function clearHighlight() { HL.terms = HL.re = null; HL.seq++; var page = $('#page'); unmarkText(page); var b = page.querySelector('.hlbar'); if (b) b.remove(); }
+/* Scroll without the smooth scrolling of the stylesheet: a smooth scroll over a long page can be cut short by images that are still laying out. */
+function jumpTo(node, center) { var de = document.documentElement, prev = de.style.scrollBehavior; de.style.scrollBehavior = 'auto'; try { node.scrollIntoView({block: center ? 'center' : 'start', inline: 'nearest'}); } finally { de.style.scrollBehavior = prev; } }
+function revealHit(hit) {
+  var page = $('#page'), seq = HL.seq, steps = hit.path.slice(), scope = page, cnt = el('span');
+  page.insertBefore(el('div', {class: 'hlbar noindex'}, [el('span', {html: 'Matches for <b>' + esc(hit.q) + '</b> are highlighted'}), cnt, el('a', {href: '#search/' + encodeURIComponent(hit.q), text: 'all results'}), el('a', {href: '#', text: 'hide matches', onclick: function (ev) { ev.preventDefault(); clearHighlight(); }})]), page.firstChild);
+  /* Two timer turns: the tab sets show their first tab on a zero timer and the tables then redraw once on another one. */
+  function later(f) { setTimeout(function () { setTimeout(function () { if (seq === HL.seq && page.contains(scope)) f(); }, 0); }, 0); }
+  function next() {
+    var st = steps.shift();
+    if (!st || st.l) { finish(scope, true); return; }
+    var parts = scopeParts(scope);
+    if (st.c !== undefined) { finish(parts.cards[st.c] || scope, !parts.cards[st.c]); return; }
+    var set = parts.sets[st.t];
+    if (!set || !set.panes || !set.panes[st.id]) { finish(scope, true); return; }
+    set.show(st.id); scope = set.panes[st.id]; later(next);
+  }
+  /* A node belongs to the section: anywhere in a card; for loose text, not inside a card or tab set of the scope. */
+  function owned(node, target, loose) { var c = node.parentNode.closest('.card,.tabset'); return !loose || !c || !target.contains(c); }
+  function firstMark(target, loose) {
+    var ms = target.querySelectorAll('mark.qhl');
+    for (var i = 0; i < ms.length; i++) if (owned(ms[i], target, loose)) return ms[i];
+    return ms[0] || null;
+  }
+  function finish(target, loose) {
+    target.querySelectorAll('.dtable').forEach(function (t) { if (t.revealRow && owned(t, target, loose)) t.revealRow(hit.terms); });
+    markText(page, HL.re);
+    var n = page.querySelectorAll('mark.qhl').length; cnt.textContent = ' (' + n + ' on this page).';
+    var y = null, go = function () {
+      var m = firstMark(target, loose);
+      if (m) { for (var d = m.parentElement; d; d = d.parentElement) if (d.tagName === 'DETAILS' && !d.open) d.open = true; page.querySelectorAll('mark.qhl.cur').forEach(function (x) { x.classList.remove('cur'); }); m.classList.add('cur'); jumpTo(m, true); }
+      else jumpTo(target, false);
+      y = window.scrollY;
+    };
+    go();
+    /* Embedded images can still shift the layout while they decode: scroll once more unless the reader has scrolled meanwhile. */
+    setTimeout(function () { if (seq === HL.seq && page.contains(target) && window.scrollY === y) go(); }, 700);
+  }
+  later(next);
+}
+
+/* Search box in the header with a results panel; Enter or "all results" opens the '#search/<query>' page. '/' focuses the box. */
+var QS = {box: null, input: null, panel: null, items: [], active: -1, timer: null, waiting: false};
+function installSearch() {
+  var hdr = $('header.top'); if (!hdr) return;
+  QS.input = el('input', {type: 'search', id: 'qsearch', placeholder: 'Search this report ( / )', 'aria-label': 'Search this report', autocomplete: 'off', spellcheck: 'false'});
+  QS.panel = el('div', {class: 'qpanel', role: 'listbox', 'aria-label': 'Search results'}); QS.panel.hidden = true;
+  QS.box = el('div', {class: 'qsearch noindex', role: 'search'}, [QS.input, QS.panel]);
+  var pb = $('#btn-print'); if (pb && pb.parentNode === hdr) hdr.insertBefore(QS.box, pb); else hdr.appendChild(QS.box);
+  QS.input.addEventListener('focus', function () { buildIndex(); if (QS.input.value.trim()) showPanel(); });
+  QS.input.addEventListener('input', function () { clearTimeout(QS.timer); QS.timer = setTimeout(showPanel, 120); });
+  QS.input.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      if (QS.panel.hidden) { showPanel(); return; } if (!QS.items.length) return; ev.preventDefault();
+      QS.active = ev.key === 'ArrowDown' ? Math.min(QS.items.length - 1, QS.active + 1) : Math.max(-1, QS.active - 1);
+      QS.items.forEach(function (a, i) { a.classList.toggle('on', i === QS.active); }); if (QS.active >= 0) QS.items[QS.active].scrollIntoView({block: 'nearest'});
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault(); var q = QS.input.value.trim();
+      if (QS.active >= 0 && QS.items[QS.active]) QS.items[QS.active].click(); else if (q.replace(/\s/g, '').length >= 2) goSearchPage(q);
+    } else if (ev.key === 'Escape') { if (!QS.panel.hidden) hidePanel(); else QS.input.blur(); }
+  });
+  document.addEventListener('mousedown', function (ev) { if (!QS.box.contains(ev.target)) hidePanel(); });
+  document.addEventListener('keydown', function (ev) {
+    var t = ev.target || {}; if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable) return;
+    ev.preventDefault(); QS.input.focus(); QS.input.select();
+  });
+}
+function hidePanel() { if (QS.panel) { QS.panel.hidden = true; QS.items = []; QS.active = -1; } }
+function searchProgress() { var s = QS.panel && !QS.panel.hidden && QS.panel.querySelector('.qstatus.busy'); if (s) s.textContent = 'Indexing the pages of this report… ' + IDX.done + ' / ' + IDX.total; }
+function countPages(hits) { var seen = {}; hits.forEach(function (e) { seen[hitHref(e)] = 1; }); return Object.keys(seen).length; }
+function showPanel() {
+  var q = QS.input.value.trim(); QS.panel.innerHTML = ''; QS.items = []; QS.active = -1;
+  if (q.replace(/\s/g, '').length < 2) { QS.panel.hidden = true; return; }
+  QS.panel.hidden = false; QS.panel.style.right = '';
+  var left = QS.panel.getBoundingClientRect().left; if (left < 8) QS.panel.style.right = (left - 8) + 'px';  /* keep the panel inside a narrow window */
+  if (IDX.state !== 'ready') {
+    QS.panel.appendChild(el('div', {class: 'qstatus busy', text: 'Indexing the pages of this report… ' + IDX.done + ' / ' + (IDX.total || '?')}));
+    if (!QS.waiting) { QS.waiting = true; buildIndex(function () { QS.waiting = false; if (!QS.panel.hidden) showPanel(); }); }
+    return;
+  }
+  var r = runSearch(q), re = termRe(r.terms), max = 40;
+  QS.panel.appendChild(el('div', {class: 'qstatus', html: r.hits.length ? '<b>' + r.hits.length + '</b> section' + (r.hits.length === 1 ? '' : 's') + ' on <b>' + countPages(r.hits) + '</b> page' + (countPages(r.hits) === 1 ? '' : 's') + '. Enter opens all results; arrows choose one.' : 'No page of this report contains <b>' + esc(q) + '</b>.'}));
+  r.hits.slice(0, max).forEach(function (e) { var a = hitLink(e, r.terms, re, true); QS.items.push(a); QS.panel.appendChild(a); });
+  if (r.hits.length) QS.panel.appendChild(el('a', {class: 'qall', href: '#search/' + encodeURIComponent(q), text: r.hits.length > max ? 'Show all ' + r.hits.length + ' results' : 'Show the results as a page', onclick: function (ev) { ev.preventDefault(); goSearchPage(q); }}));
+}
+function pageSearch(root, arg) {
+  var q = (arg || '').trim();
+  root.appendChild(frag(pageHead('Search results', 'Every page and section of this report that contains the search words: case-insensitive, anywhere in the text (tables in full, collapsed notes, all tabs); with several words a section must contain all of them. Click a result to open the page at that section with the matches highlighted.')));
+  if (QS.input && q && QS.input.value.trim() !== q) QS.input.value = q;
+  var box = el('div'); root.appendChild(box);
+  if (q.replace(/\s/g, '').length < 2) { box.appendChild(card(null, null, el('div', {class: 'empty', text: 'Type at least two characters in the search box at the top (for example a sample name, a flowcell ID or a rule name) and press Enter.'}))); return; }
+  box.appendChild(el('div', {class: 'empty', text: 'Indexing the pages of this report…'}));
+  buildIndex(function () {
+    if (!document.body.contains(box)) return; box.innerHTML = '';
+    var r = runSearch(q), re = termRe(r.terms), groups = [], byKey = {};
+    if (!r.hits.length) { box.appendChild(card(null, null, el('div', {class: 'empty', html: 'No page of this report contains <b>' + esc(q) + '</b>.'}))); return; }
+    r.hits.forEach(function (e) { var k = hitHref(e); if (!byKey[k]) { byKey[k] = {label: e.label, href: k, hits: []}; groups.push(byKey[k]); } byKey[k].hits.push(e); });
+    box.appendChild(el('p', {class: 'muted', html: '<b>' + r.hits.length + '</b> section' + (r.hits.length === 1 ? '' : 's') + ' on <b>' + groups.length + '</b> page' + (groups.length === 1 ? '' : 's') + ' contain <b>' + esc(q) + '</b>.'}));
+    groups.forEach(function (g) { var list = el('div', {class: 'qres'}); g.hits.forEach(function (e) { list.appendChild(hitLink(e, r.terms, re, false)); }); box.appendChild(card(g.label + ' (' + g.hits.length + ')', null, list)); });
+  });
+}
 
 
 /* ---------- shared chart: 100%-stacked horizontal bars, one row per sample ---------- */
 /* o: rows [{s: sample, parts: [{label, v, color}]}], max (default 100), xlabel, legend [{label, color}] */
 function stackedBars(o) {
-  var rows = o.rows, rh = 20, W = 880, m = {l: 190, r: 30, t: 14, b: 38}, H = m.t + m.b + rh * rows.length, svg = newSvg(W, Math.max(H, 100)), max = o.max || 100, xs = scaleLin(0, max, m.l, W - m.r);
+  var rows = o.rows, rh = 20, LW = labW(rows.map(function (r) { return r.s.name; }), 11.5, 190), W = 690 + LW, m = {l: LW, r: 30, t: 14, b: 38}, H = m.t + m.b + rh * rows.length, svg = newSvg(W, Math.max(H, 100)), max = o.max || 100, xs = scaleLin(0, max, m.l, W - m.r);
   niceTicks(0, max, 5).forEach(function (v) { svg.appendChild(sv('line', {x1: xs(v), x2: xs(v), y1: m.t, y2: H - m.b, stroke: GR})); svg.appendChild(sv('text', {x: xs(v), y: H - m.b + 15, 'text-anchor': 'middle', 'font-size': 11, fill: AX, text: fmt(v)})); });
   svg.appendChild(sv('text', {x: (m.l + W - m.r) / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: '#33415a', text: o.xlabel || ''}));
   rows.forEach(function (r, i) {
-    var y = m.t + i * rh, acc = 0, lab = sv('text', {x: m.l - 8, y: y + 14, 'text-anchor': 'end', 'font-size': 11.5, fill: '#17202e', text: r.s.name.length > 26 ? r.s.name.slice(0, 25) + '…' : r.s.name});
+    var y = m.t + i * rh, acc = 0, lab = sv('text', {x: m.l - 8, y: y + 14, 'text-anchor': 'end', 'font-size': 11.5, fill: '#17202e', text: r.s.name});
     lab.style.cursor = 'pointer'; lab.addEventListener('click', function () { goSample(r.s.id); }); svg.appendChild(lab);
     r.parts.forEach(function (p) {
       if (!isNum(p.v) || p.v <= 0) return; var x0 = xs(acc), x1 = xs(Math.min(max, acc + p.v)); acc += p.v;
@@ -605,7 +862,7 @@ function legendRow(items) { return el('div', {class: 'legend', html: items.map(f
 
 /* horizontal bars with reference lines. o: rows [{label, v, color, tip, onclick}], lines [{v, kind, label}], xlabel, lo, hi */
 function hbars(o) {
-  var rows = o.rows, rh = 22, W = 880, m = {l: 230, r: 40, t: 26, b: 40}, H = m.t + m.b + rh * rows.length, svg = newSvg(W, Math.max(H, 110));
+  var rows = o.rows, rh = 22, LW = labW(rows.map(function (r) { return r.label; }), 11.5, 230), W = 650 + LW, m = {l: LW, r: 40, t: 26, b: 40}, H = m.t + m.b + rh * rows.length, svg = newSvg(W, Math.max(H, 110));
   var vals = rows.map(function (r) { return r.v; }).filter(isNum).concat((o.lines || []).map(function (l) { return l.v; })).concat([0]);
   var lo = isNum(o.lo) ? o.lo : Math.min.apply(null, vals), hi = isNum(o.hi) ? o.hi : Math.max.apply(null, vals); if (hi === lo) hi = lo + 1; var pad = (hi - lo) * 0.05; lo -= pad; hi += pad; var xs = scaleLin(lo, hi, m.l, W - m.r);
   niceTicks(lo, hi, 7).forEach(function (v) { svg.appendChild(sv('line', {x1: xs(v), x2: xs(v), y1: m.t, y2: H - m.b, stroke: GR})); svg.appendChild(sv('text', {x: xs(v), y: H - m.b + 15, 'text-anchor': 'middle', 'font-size': 11, fill: AX, text: fmt(v)})); });
@@ -613,7 +870,7 @@ function hbars(o) {
   svg.appendChild(sv('text', {x: (m.l + W - m.r) / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: '#33415a', text: o.xlabel || ''}));
   rows.forEach(function (r, i) {
     var y = m.t + i * rh + rh / 2; if (i % 2 === 0) svg.appendChild(sv('rect', {x: 0, y: y - rh / 2, width: W, height: rh, fill: '#f8fafc'}));
-    svg.appendChild(sv('text', {x: m.l - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 11.5, fill: '#17202e', text: r.label.length > 34 ? r.label.slice(0, 33) + '…' : r.label}));
+    svg.appendChild(sv('text', {x: m.l - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 11.5, fill: '#17202e', text: r.label}));
     if (!isNum(r.v)) { svg.appendChild(sv('text', {x: m.l + 4, y: y + 4, 'font-size': 11, fill: '#a4adbb', text: 'n/a'})); return; }
     var g = sv('g'); g.appendChild(sv('rect', {x: Math.min(xs(0), xs(r.v)), y: y - 6, width: Math.max(1, Math.abs(xs(r.v) - xs(0))), height: 12, fill: r.color, opacity: 0.85, rx: 2})); hover(g, function () { return r.tip; }); if (r.onclick) { g.style.cursor = 'pointer'; g.addEventListener('click', r.onclick); } svg.appendChild(g);
   });

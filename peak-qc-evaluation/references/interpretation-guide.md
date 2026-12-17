@@ -26,7 +26,7 @@ chromatin context, signal concentration). Controls are exempt from the enrichmen
 | many peaks but FRiP far below the other samples of the target | noisy peak calls | raise the peak threshold; compare broad and narrow calls |
 | IP signal Gini not above the control's | failed IP | confirm at positive-control loci |
 | control has > 1,000 peaks | enriched input or IgG (real signal in the background) | do not use it for control-paired calling; compare the no-control peak set |
-| one replicate with mean Spearman < 0.25 to its peers | failed or mislabelled sample | sample sheet (swap?), browser, per-sample QC |
+| one replicate with mean Spearman < 0.25 to its peers | failed or mislabelled sample | sample sheet (swap?), browser, per-sample QC; a sample-swap evaluation (see SKILL.md hand-off) |
 | replicates correlate no better than with the control | enrichment not reproducible | treat the group as unreplicated |
 | replicates correlate with other conditions as well as with each other | little condition effect, or batch effect | PCA; batch variables |
 | chromatin geography does not fit the target | wrong cell-type model, antibody cross-reactivity, or failed IP | model-to-sample match, antibody lot, loci |

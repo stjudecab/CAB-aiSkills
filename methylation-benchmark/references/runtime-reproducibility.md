@@ -195,6 +195,22 @@ in its `logs` field. For this skill the environment snapshot is
 Do not report full success if validation fails or a runtime command bypassed
 the recorder.
 
+Recorder checks that refuse a run (learned in use):
+
+- `finalize` requires the summary `parameters` object to equal the effective
+  recorded parameters exactly (every `--parameter` on `exec` plus every
+  `record-parameter`, last value wins). Build it with `effectiveRecordedParameters`
+  from `record_run.py` instead of typing it by hand.
+- Every summary `outputs` (and `inputs`) path must have been declared with
+  `--produces` (`--consumes`) on a recorded command; undeclared paths are refused.
+  The environment snapshot must also be declared with `--produces`.
+- Every `record-version` needs an evidence file inside the run directory that was
+  produced (`--produces`) by its `--sourceStep` exec step, whose recorded command
+  contains the `--versionCommand` text, and that contains the claimed version.
+- `skillsUsed` is only for composed skills and each entry needs name, version,
+  path, SHA-256 and role; use `[]` when no other skill was composed (do not list
+  this skill itself).
+
 ## 6. Interactive handoff
 
 Read `run_summary.md` and display a concise version in chat. Include:

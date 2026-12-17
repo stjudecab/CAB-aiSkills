@@ -5,7 +5,7 @@ license: CC-BY-NC-SA-4.0
 compatibility: "Python 3.10-3.12 with numpy, pandas, matplotlib and pytest in a persistent venv (bash scripts/ensure_env.sh; cache ~/.cache/cursor-skills/methylation-qc-evaluation/venv/; environment.yml is an equivalent Conda spec). Local filesystem only; no network after setup. MethylDackel, Bismark, Picard and samtools are optional and only named as gap-filling commands, never run."
 metadata:
   author: Wojciech Rosikiewicz <rosikiewicz@gmail.com>
-  version: "0.5.0"
+  version: "0.5.2"
   status: draft
   generated_by: skill-forge
   last_reviewed: "2026-12-14"

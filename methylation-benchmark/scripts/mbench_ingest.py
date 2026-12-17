@@ -15,6 +15,10 @@ Supported adapters (``ADAPTER`` column of the design sheet):
                     metrics and Trim Galore reports; M-bias from rastair/mbias + mbiasparser.
     bedgraph        Any MethylDackel-style table (chrom, start 0-based, end, pct, nM, nU) given in CPG_FILE.
     bismark_cov     Bismark coverage file (chrom, start 1-based, end, pct, nM, nU) given in CPG_FILE.
+    bedmethyl       bedMethyl-style table given in CPG_FILE: chrom, start (0-based), end, name, score, strand, ...,
+                    col 10 = coverage, col 11 = percent modified (ENCODE WGBS bedMethyl and ENCODE4 gemBS "bed9+"
+                    CpG files, modkit pileup). nM = round(coverage x pct / 100); rows with a context column
+                    (col 12/13) other than CG are dropped.
 
 Every adapter returns per-CpG counts on the reference CpG index (strands merged: a call on the G of a CpG is moved to
 its C), library metrics with standard names (see LIBRARY_METRICS) and an M-bias table (strand, read, pos 1-based, nM, nU).
@@ -63,7 +67,8 @@ def load_design(path: Path) -> pd.DataFrame:
 
     Required columns: ARM, SAMPLE_KEY (the biological sample/library shared across arms), SAMPLE_ID (name inside
     the arm's delivery), GROUP (replicate group), ADAPTER. Optional: DELIVERY_DIR, CPG_FILE, LABEL, ROLE
-    (sample|control_library), INVERTED (yes when the table reports unmodified fraction), INCLUDED (yes|no).
+    (sample|control_library), INVERTED (yes when the table reports unmodified fraction), INCLUDED (yes|no),
+    COUNTS_ID (stem of the ingested count files; default ``<ARM>__<SAMPLE_KEY>``).
 
     Args:
         path (Path): Design TSV.
@@ -80,11 +85,13 @@ def load_design(path: Path) -> pd.DataFrame:
     if miss:
         raise BenchInputError(f"design sheet {path} lacks column(s) {miss}; found {list(df.columns)}")
     for c, d in (("LABEL", ""), ("ROLE", "sample"), ("INVERTED", "no"), ("INCLUDED", "yes"), ("DELIVERY_DIR", ""),
-                 ("CPG_FILE", "")):
+                 ("CPG_FILE", ""), ("COUNTS_ID", "")):
         if c not in df.columns:
             df[c] = d
         df[c] = df[c].replace("", d)
     df["LABEL"] = np.where(df["LABEL"] == "", df["SAMPLE_KEY"], df["LABEL"])
+    # COUNTS_ID: stem of the count vector in <workDir>/{counts,library,mbias}; lets several designs reuse one ingest.
+    df["COUNTS_ID"] = np.where(df["COUNTS_ID"] == "", df["ARM"] + "__" + df["SAMPLE_KEY"], df["COUNTS_ID"])
     if df.duplicated(["ARM", "SAMPLE_KEY"]).any():
         raise BenchInputError("design sheet has duplicated (ARM, SAMPLE_KEY) rows")
     bad = sorted(set(df["ADAPTER"]) - set(ADAPTERS))
@@ -200,6 +207,34 @@ def read_rastair(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.nda
     return df["#chr"].to_numpy(), df["start"].to_numpy(), df["mod"].to_numpy(), df["unmod"].to_numpy()
 
 
+def read_bedmethyl(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Read a bedMethyl-style table (ENCODE WGBS CpG files, modkit pileup).
+
+    Columns used: 1 chrom, 2 start (0-based C of the call, either strand), 10 coverage, 11 percent modified. ENCODE4
+    gemBS files carry the reference and called context in columns 12-13; rows whose reference context is not CG are
+    dropped. ``nM = round(coverage * pct / 100)`` (the percentage is rounded in the file, so nM may differ by one
+    read from the original count).
+
+    Args:
+        path (Path): Table (gzip allowed).
+
+    Returns:
+        tuple[np.ndarray, ...]: chrom, pos, nM, nU.
+    """
+    head = pl.read_csv(path, separator="\t", has_header=False, comment_prefix="track", n_rows=5)
+    cols = [0, 1, 9, 10] + ([11] if head.width >= 12 else [])
+    df = pl.read_csv(path, separator="\t", has_header=False, comment_prefix="track", columns=cols,
+                     schema_overrides={"column_1": pl.Utf8, "column_2": pl.Int64, "column_10": pl.Int64,
+                                       "column_11": pl.Float64, "column_12": pl.Utf8}, quote_char=None)
+    # Column 12 is a context column when every value is a context name (CG, CHG, CHH) or a 2-3 nt sequence; keep CpGs.
+    if "column_12" in df.columns and df["column_12"].dtype == pl.Utf8 and df["column_12"].str.contains("^[ACGTNH]{2,3}$").all():
+        df = df.filter(pl.col("column_12").str.starts_with("CG"))
+    df = df.filter(pl.col("column_10") > 0)
+    cov = df["column_10"].to_numpy()
+    nm = np.rint(cov * df["column_11"].to_numpy() / 100).astype(np.int64)
+    return df["column_1"].to_numpy(), df["column_2"].to_numpy(), nm, cov - nm
+
+
 def cpg_file_for(row: pd.Series) -> tuple[Path, str]:
     """Locate the CpG table of one design row.
 
@@ -207,14 +242,15 @@ def cpg_file_for(row: pd.Series) -> tuple[Path, str]:
         row (pd.Series): Design row.
 
     Returns:
-        tuple[Path, str]: File and reader name (bedgraph | bismark_cov | rastair).
+        tuple[Path, str]: File and reader name (bedgraph | bismark_cov | rastair | bedmethyl).
 
     Raises:
         BenchInputError: When no table is found.
     """
     if row["CPG_FILE"]:
         p = Path(row["CPG_FILE"])
-        kind = {"bismark_cov": "bismark_cov"}.get(row["ADAPTER"], "rastair" if "rastair" in p.name else "bedgraph")
+        kind = {"bismark_cov": "bismark_cov", "bedmethyl": "bedmethyl"}.get(
+            row["ADAPTER"], "rastair" if "rastair" in p.name else "bedgraph")
         return p, kind
     d, s = Path(row["DELIVERY_DIR"]), row["SAMPLE_ID"]
     if row["ADAPTER"] == "twistbfx":
@@ -247,7 +283,8 @@ def ingest_counts(row: pd.Series, chroms: list[str], offsets: np.ndarray, ref_po
     """
     path, kind = cpg_file_for(row)
     LOG.info("reading %s (%s) for %s/%s", path, kind, row["ARM"], row["SAMPLE_KEY"])
-    reader = {"bedgraph": read_bedgraph, "bismark_cov": read_bismark_cov, "rastair": read_rastair}[kind]
+    reader = {"bedgraph": read_bedgraph, "bismark_cov": read_bismark_cov, "rastair": read_rastair,
+              "bedmethyl": read_bedmethyl}[kind]
     c, p, m, u = reader(path)
     if row["INVERTED"] == "yes":
         m, u = u, m
@@ -387,6 +424,9 @@ def nfcore_metrics(row: pd.Series) -> dict:
 def library_metrics(row: pd.Series) -> dict:
     """Dispatch to the adapter's library-metric reader.
 
+    For ``INVERTED=yes`` rows the delivered methylation percentages (CpG and non-CpG) were computed on swapped
+    channels, so they are reported as 100 - value.
+
     Args:
         row (pd.Series): Design row.
 
@@ -394,10 +434,46 @@ def library_metrics(row: pd.Series) -> dict:
         dict: Standard metrics (NaN when the adapter cannot provide one).
     """
     if row["ADAPTER"] == "twistbfx" and row["DELIVERY_DIR"]:
-        return twistbfx_metrics(row)
-    if row["ADAPTER"] == "nfcore_methylseq" and row["DELIVERY_DIR"]:
-        return nfcore_metrics(row)
-    return {k: NaN for k in LIBRARY_METRICS}
+        out = twistbfx_metrics(row)
+    elif row["ADAPTER"] == "nfcore_methylseq" and row["DELIVERY_DIR"]:
+        out = nfcore_metrics(row)
+    else:
+        return {k: NaN for k in LIBRARY_METRICS}
+    if row.get("INVERTED", "no") == "yes":
+        for k in ("delivered_cpg_meth_pct", "noncpg_meth_pct"):
+            if k in out and not np.isnan(out[k]):
+                out[k] = 100 - out[k]
+    return out
+
+
+def inversion_check(row: pd.Series, lib: dict, nm: np.ndarray, nu: np.ndarray) -> str | None:
+    """Flag a design row whose counts look channel-swapped (modified and unmodified exchanged).
+
+    In mammalian DNA non-CpG methylation is below a few percent and global CpG methylation is usually 40-85%. Counts
+    read through the wrong chemistry (for example TAPS or Illumina 5-base mapped without reverse chemistry) show
+    non-CpG "methylation" near 100% and inverted CpG levels. The check uses the delivered non-CpG level (after the
+    INVERTED correction) when available, else the global CpG level from the counts.
+
+    Args:
+        row (pd.Series): Design row.
+        lib (dict): Library metrics (already corrected for INVERTED).
+        nm (np.ndarray): Methylated counts on the reference index (after INVERTED).
+        nu (np.ndarray): Unmethylated counts.
+
+    Returns:
+        str | None: Warning text, or None when the row looks consistent.
+    """
+    nonc = lib.get("noncpg_meth_pct", NaN)
+    tot = float(nm.sum()) + float(nu.sum())
+    cpg = 100 * float(nm.sum()) / tot if tot else NaN
+    tag = f"{row['ARM']}/{row['SAMPLE_KEY']} (INVERTED={row.get('INVERTED', 'no')})"
+    if not np.isnan(nonc) and nonc > 50:
+        return (f"{tag}: non-CpG methylation {nonc:.1f}% after the INVERTED setting; the counts look channel-swapped "
+                f"(global CpG {cpg:.1f}%). Check the chemistry and set INVERTED accordingly.")
+    if np.isnan(nonc) and not np.isnan(cpg) and cpg < 30 and row.get("ROLE", "sample") == "sample":
+        return (f"{tag}: global CpG methylation {cpg:.1f}% with no non-CpG metric to confirm; verify that the counts "
+                "are not channel-swapped (unusual for mammalian DNA unless hypomethylated, e.g. some cancer lines).")
+    return None
 
 
 # ----------------------------------------------------------------------------- M-bias
@@ -452,4 +528,4 @@ def mbias_table(row: pd.Series) -> tuple[pd.DataFrame | None, dict]:
     return None, {}
 
 
-ADAPTERS = ("twistbfx", "nfcore_methylseq", "bedgraph", "bismark_cov")
+ADAPTERS = ("twistbfx", "nfcore_methylseq", "bedgraph", "bismark_cov", "bedmethyl")

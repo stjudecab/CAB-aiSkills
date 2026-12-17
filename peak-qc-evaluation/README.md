@@ -38,7 +38,9 @@ Set `PEAK_QC_EVALUATION_SKIP_ENV_BOOTSTRAP=1` to use the current interpreter ins
 
 Copy or symlink this folder so that the agent client finds a directory named `peak-qc-evaluation` with `SKILL.md`, for
 example `.cursor/skills/peak-qc-evaluation/` or `.claude/skills/peak-qc-evaluation/`. For ChIP-R reproducible peaks,
-also install the sibling `reproducible-peaks` skill (optional; without it the report says NOT RUN).
+also install the sibling `reproducible-peaks` skill (optional; without it the report says NOT RUN). When QC signals
+point to a sample swap or contamination (a control with enrichment, a replicate outlier with normal library metrics),
+SKILL.md hands off to a sample-swap evaluation (`sample-swap-evaluation-std`, when installed).
 
 ## Layout
 
@@ -50,7 +52,7 @@ also install the sibling `reproducible-peaks` skill (optional; without it the re
 | `scripts/pqc_inputs.py` | layout detection, manifest validation, synonyms, discovery, `--scanDir` |
 | `scripts/pqc_assess.py`, `pqc_replicates.py`, `pqc_peaks.py`, `pqc_context.py`, `pqc_chipr.py` | rules, replicate analysis, peak arithmetic, chromatin context, ChIP-R handoff |
 | `scripts/pqc_report.py`, `pqc_dashboard.py`, `pqc_plots.py` | report, dashboard data, figures |
-| `scripts/qc_dashboard_core.py`, `assets/dashboard_core.*`, `assets/core_manifest.json` | shared dashboard core (frozen, hash-checked) |
+| `scripts/qc_dashboard_core.py`, `assets/dashboard_core.*`, `assets/core_manifest.json` | shared dashboard core 1.1.0 (master copy, hash-checked; includes the report search) |
 | `scripts/record_run.py` | run recorder (request, commands, versions, `run_metadata.json`) |
 | `scripts/ensure_env.sh`, `skill_env.py`, `run_with_skill_env.sh` | persistent environment |
 | `assets/thresholds.json`, `targets.json`, `known*PeakTargets.txt` | rule table with evidence grades, target knowledge, peak-mode lists |
@@ -75,6 +77,28 @@ python3 "$SKILL_DIR/scripts/pqc_inputs.py" --scanDir /data/other_pipeline --outD
 
 Example prompt for an agent: *"Evaluate the QC of the nf-core/cutandrun results in /data/cr/results and tell me which
 replicates I should drop."*
+
+## Report search
+
+The report header has a search box (shared dashboard core 1.1.0), like the search of a Sphinx documentation site.
+Type a sample name, a rule or metric name, a flowcell ID or any other word (two characters or more; press `/` to jump
+to the box): a panel lists every page and section that contains it, each with a snippet, for example
+`Samples › Sample table` or `Sample evidence: <sample> › Rule scorecard`. Click a result (or choose it with the arrow
+keys and Enter) to open that page at the section: the right tab is opened, a paged table turns to the matching row,
+a collapsed note opens, every match on the page is highlighted and the first one is scrolled into view. Enter without
+a chosen result opens a results page (`#search/<words>`) that groups all results by page; the browser Back button
+returns to it. Several words must all occur in one section; matching ignores case.
+
+How it works: on first use the report draws every page once off-screen (all built-in pages, the skill's own pages and
+one page per sample, with tables unpaged and all tabs drawn) and keeps its text by section (page text, each card,
+each tab pane). Charts (SVG), buttons and drop-down lists are not indexed. Indexing 150 samples takes well under a
+second in a desktop browser and runs in small slices, so the page stays responsive. Everything happens in the
+browser; the report stays one offline file.
+
+For domain modules (`assets/dashboard_<skill>.js`): pages registered through `QCX.pages`, `QCX.libraryTabs`,
+`QCX.sampleBanners` and `QCX.sampleExtras` are indexed without changes. `QCX.indexing` is true while a page is drawn
+off-screen; a page that scrolls or measures the shown page from its render function should skip that then. Page
+render functions now also receive the second part of the hash: `render(root, arg)` for `#page/arg`.
 
 ## Testing
 

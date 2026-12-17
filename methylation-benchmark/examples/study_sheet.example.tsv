@@ -1,0 +1,12 @@
+LIB_ID	PROTOCOL	BIOSAMPLE	TISSUE	SAMPLE_ID	ADAPTER	DELIVERY_DIR	CPG_FILE	INPUT_NG	REP	FFPE	ROLE	INVERTED	CAPTURE	REFERENCE	LABEL	COUNTS_ID
+EM_100_R1	EMseq	DonorA	liver	DonorA_100ng-R1	twistbfx	/path/to/EMseq_run1/delivery		100	1	no	sample	no	no	no		
+EM_100_R2	EMseq	DonorA	liver	DonorA_100ng-R2	twistbfx	/path/to/EMseq_run1/delivery		100	2	no	sample	no	no	no		
+EM_10_R1	EMseq	DonorA	liver	DonorA_10ng-R1	twistbfx	/path/to/EMseq_run1/delivery		10	1	no	sample	no	no	no		
+TAPS_100_R1	TAPS	DonorA	liver	DonorA_100ng-R1	twistbfx	/path/to/TAPS_run/delivery		100	1	no	sample	yes	no	no		
+TAPS_100_R2	TAPS	DonorA	liver	DonorA_100ng-R2	twistbfx	/path/to/TAPS_run/delivery		100	2	no	sample	yes	no	no		
+TAPS_10_R1	TAPS	DonorA	liver	DonorA_10ng-R1	twistbfx	/path/to/TAPS_run/delivery		10	1	no	sample	yes	no	no		
+EMCAP_FFPE_R1	EMseq_capture	DonorB	liver	DonorB_FFPE-R1	twistbfx	/path/to/capture_run/delivery		50	1	yes	sample	no	yes	no		
+EMCAP_FRESH_R1	EMseq_capture	DonorA	liver	DonorA_cap-R1	twistbfx	/path/to/capture_run/delivery		50	1	no	sample	no	yes	no		
+TAPS_FFPE_R1	TAPS	DonorB	liver	DonorB_FFPE-R1	twistbfx	/path/to/TAPS_run/delivery		50	1	yes	sample	yes	no	no		
+CTRL_pUC19	EMseq	controls	control	pUC19_lambda	twistbfx	/path/to/EMseq_run1/delivery						control_library	no	no	no	
+PUB_WGBS	public_WGBS	liver_public	liver	ENCFF000XXX	bedmethyl		/path/to/ENCFF000XXX.bed.gz				sample	no	no	yes		

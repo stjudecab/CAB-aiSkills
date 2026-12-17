@@ -156,3 +156,15 @@ def arm_colours(arms: list[str]) -> dict[str, str]:
         dict[str, str]: Arm label to hex colour.
     """
     return {a: OKABE_ITO[i % len(OKABE_ITO)] for i, a in enumerate(arms)}
+
+
+def all_rows(meta: dict) -> list[dict]:
+    """Design rows plus pooled (ARM, GROUP) rows when the benchmark paired arms by group (``--pairBy group``).
+
+    Args:
+        meta (dict): bench_data meta.
+
+    Returns:
+        list[dict]: Rows with SAMPLE_KEY, LABEL, GROUP and ROLE.
+    """
+    return list(meta["design_rows"]) + list(meta.get("pooled_design_rows") or [])

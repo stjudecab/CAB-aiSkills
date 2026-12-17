@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 import mbench_texts as texts
-from mbench_common import arm_colours
+from mbench_common import all_rows, arm_colours
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 SKILL = "methylation-benchmark"
@@ -201,7 +201,8 @@ def build_pages(out: Path, meta: dict, tabs: dict[str, pd.DataFrame], findings: 
     groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in rows}
     bio = [k for k in dict.fromkeys(r["SAMPLE_KEY"] for r in rows) if role.get(k) == "sample"]
     fb = figure_blocks(out, figs)
-    n_fail = sum(1 for f in figs if not f.get("stem"))
+    n_na = sum(1 for f in figs if not f.get("stem") and str(f.get("caption", "")).startswith("NOT APPLICABLE"))
+    n_fail = sum(1 for f in figs if not f.get("stem")) - n_na
     pipeline = meta["mode"] == "pipeline"
 
     def add_label(df: pd.DataFrame, key: str = "sample_key", pos: int = 0) -> pd.DataFrame:
@@ -228,7 +229,8 @@ def build_pages(out: Path, meta: dict, tabs: dict[str, pd.DataFrame], findings: 
                       {"label": "Median Lin's CCC", "value": f"{ps['ccc_ge10x'].median():.4f}", "sub": "agreement with identity line", "color": "#0072B2"},
                       {"label": "Median MAE", "value": f"{ps['mae_ge10x'].median():.4f}", "sub": "beta units", "color": "#009E73"},
                       {"label": "Median mean diff.", "value": f"{ps['mean_diff_ge10x'].median():+.4f}", "sub": f"{pairs[0][1]} - {pairs[0][0]} (beta)" if pairs else "", "color": "#D55E00"}]
-    tiles.append({"label": "Figures", "value": f"{len(figs) - n_fail}/{len(figs)}", "sub": "rendered" + (f", {n_fail} FAILED" if n_fail else ""),
+    tiles.append({"label": "Figures", "value": f"{len(figs) - n_fail - n_na}/{len(figs) - n_na}",
+                  "sub": "rendered" + (f", {n_fail} FAILED" if n_fail else "") + (f", {n_na} not applicable" if n_na else ""),
                   "color": "#D55E00" if n_fail else "#009E73"})
     scen = ("<b>Pipeline comparison.</b> The arms processed the same sequencing reads, so every difference comes from processing "
             "(trimming, alignment, filtering, calling). Per-library agreement, Bland-Altman bias, discordant CpGs and the difference "

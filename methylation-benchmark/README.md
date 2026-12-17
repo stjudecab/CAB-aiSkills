@@ -54,10 +54,21 @@ python scripts/mbench.py --runDir agentResults/methylation-benchmark-RUNID inges
 python scripts/mbench.py --runDir agentResults/methylation-benchmark-RUNID all \
   --design design.tsv --refDir ref_hg38 --workDir work \
   --outDir agentResults/methylation-benchmark-RUNID/outputs --mode pipeline --referenceArm pipelineA
+# protocol benchmark of capture vs whole-genome runs on a shared work dir (designs use COUNTS_ID)
+python scripts/mbench.py --runDir agentResults/methylation-benchmark-RUNID all \
+  --design design.kitA_vs_kitB.tsv --refDir ref_hg38 --workDir work \
+  --outDir agentResults/methylation-benchmark-RUNID/outputs --mode protocol \
+  --regions capture_targets.bed --thinTo auto --thinSkipArms ENCODE_ref --pairBy group
+# study mode: one library sheet + one JSON config -> one benchmark per question (see SKILL.md)
+python scripts/mbench.py study plan --sheet study_sheet.tsv --config study.json --studyDir study \
+  --refDir ref_hg38 --workDir work
+python scripts/mbench.py study run --studyDir study          # or --dryRun for study_commands.sh
+python scripts/mbench.py study summarize --studyDir study
 ```
 
 Design-sheet templates: `examples/design.pipeline.example.tsv` (same reads, two pipelines) and
-`examples/design.protocol.example.tsv` (EM-seq vs WGBS of the same samples). Annotation downloads:
+`examples/design.protocol.example.tsv` (EM-seq vs WGBS of the same samples); study-mode templates
+`examples/study_sheet.example.tsv` and `examples/study.example.json`. Annotation downloads:
 [references/annotations.md](references/annotations.md). In agent runs wrap every command in
 `scripts/record_run.py exec` ([references/runtime-reproducibility.md](references/runtime-reproducibility.md));
 `finalize` writes `run_metadata.json`.
@@ -69,8 +80,10 @@ cd methylation-benchmark
 METHYLATION_BENCHMARK_SKIP_ENV_BOOTSTRAP=1 "$(bash scripts/ensure_env.sh --print-python)" -m pytest scripts/test_mbench.py -q
 ```
 
-15 tests on a generated synthetic genome (two arms in different formats, both scenarios, depth matching): projection,
-statistics, every figure, the shared stylesheet hash, the inlined sidebar logo and its placement, the References
+21 tests on a generated synthetic genome (two arms in different formats, both scenarios, depth matching): projection,
+statistics, every figure, the bedMethyl reader and `--regions` mask, thinning, group pooling and protocol-vs-replicate
+excess, `COUNTS_ID` reuse and the new CLI options, single-arm NOT APPLICABLE figures, ingest inversion and coordinate
+warnings, study mode (plan, dry run, run, summarize, invalid configs), the shared stylesheet hash, the inlined sidebar logo and its placement, the References
 section (Lin 1989, Bland & Altman 1986, Bismark, MethylDackel, nf-core/methylseq, bwa-meth) and the run log
 `<runDir>/logs/mbench.log`. No network and no real data.
 

@@ -27,7 +27,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.colors import LogNorm  # noqa: E402
 
-from mbench_common import CONTEXTS, GREY, LOG, arm_colours  # noqa: E402
+from mbench_common import CONTEXTS, GREY, LOG, all_rows, arm_colours  # noqa: E402
 
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 9, "axes.labelsize": 8, "legend.fontsize": 7,
                      "xtick.labelsize": 7, "ytick.labelsize": 7, "axes.spines.top": False, "axes.spines.right": False,
@@ -113,20 +113,23 @@ def labels_of(meta: dict) -> dict[str, str]:
     Returns:
         dict[str, str]: Mapping.
     """
-    return {r["SAMPLE_KEY"]: r["LABEL"] for r in meta["design_rows"]}
+    return {r["SAMPLE_KEY"]: r["LABEL"] for r in all_rows(meta)}
 
 
-def sample_order(meta: dict, role: str | None = None) -> list[str]:
+def sample_order(meta: dict, role: str | None = None, pairs: bool = False) -> list[str]:
     """Sample keys ordered by group then label.
 
     Args:
         meta (dict): bench_data meta.
         role (str | None): Restrict to ROLE.
+        pairs (bool): Keys of the arm-pair statistics: the pooled (ARM, GROUP) rows when the benchmark paired by
+            group (``--pairBy group``), else the design rows.
 
     Returns:
         list[str]: Ordered sample keys.
     """
-    rows = [r for r in meta["design_rows"] if r.get("INCLUDED", "yes") == "yes" and (role is None or r["ROLE"] == role)]
+    src = meta.get("pooled_design_rows") if pairs and meta.get("pooled_design_rows") else meta["design_rows"]
+    rows = [r for r in src if r.get("INCLUDED", "yes") == "yes" and (role is None or r["ROLE"] == role)]
     seen, out = set(), []
     for r in sorted(rows, key=lambda r: (r["ROLE"] != "sample", r["GROUP"], r["LABEL"])):
         if r["SAMPLE_KEY"] not in seen:
@@ -276,7 +279,7 @@ def fig_library_differences(F: Fig, lib: pd.DataFrame, meta: dict) -> None:
     B = lib[lib.arm == b].set_index("sample_key")
     keys = [k for k in A.index if k in B.index]
     ctl = {k for k in keys if A.loc[k, "role"] != "sample"}
-    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in meta["design_rows"]}
+    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in all_rows(meta)}
     glist = list(dict.fromkeys(groups[k] for k in sample_order(meta, "sample") if k in keys))
     gcol = dict(zip(glist, plt.get_cmap("tab10").colors))
     fig, axes = grid(len(panels), 4, 2.3, 2.0)
@@ -357,7 +360,7 @@ def fig_overlap(F: Fig, pw: pd.DataFrame, meta: dict) -> None:
     pairs = pw[["arm_a", "arm_b"]].drop_duplicates().values.tolist()
     fig, axes = plt.subplots(len(pairs), 2, figsize=(9, 2.6 * len(pairs)), squeeze=False)
     for pi, (a, b) in enumerate(pairs):
-        sub = pw[(pw.arm_a == a) & (pw.arm_b == b)].set_index("sample_key").reindex(sample_order(meta)).dropna(how="all")
+        sub = pw[(pw.arm_a == a) & (pw.arm_b == b)].set_index("sample_key").reindex(sample_order(meta, pairs=True)).dropna(how="all")
         for j, k in enumerate((1, 10)):
             ax = axes[pi, j]
             tot = sub[[f"both_ge{k}x", f"a_only_ge{k}x", f"b_only_ge{k}x", f"neither_ge{k}x"]].sum(axis=1)
@@ -422,7 +425,7 @@ def fig_density(F: Fig, data: dict, pw: pd.DataFrame, meta: dict) -> None:
     """
     lab = labels_of(meta)
     for a, b in pw[["arm_a", "arm_b"]].drop_duplicates().values.tolist():
-        order = [s for s in sample_order(meta) if f"{a}|{b}|{s}" in data["pair_curves"]]
+        order = [s for s in sample_order(meta, pairs=True) if f"{a}|{b}|{s}" in data["pair_curves"]]
         hs = {sk: np.asarray(data["pair_curves"][f"{a}|{b}|{sk}"]["hist2d_ge10x"], dtype=float) for sk in order}
         vmax = max([h.max() for h in hs.values()] + [2])
         fig, axes = grid(len(order), 4, 2.3, 2.45, layout="constrained")
@@ -458,7 +461,7 @@ def fig_threshold(F: Fig, thr: pd.DataFrame, meta: dict) -> None:
         None.
     """
     lab = labels_of(meta)
-    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in meta["design_rows"]}
+    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in all_rows(meta)}
     grp_list = list(dict.fromkeys(groups[s] for s in sample_order(meta)))
     gcol = {g: c for g, c in zip(grp_list, ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000", "#F0E442"])}
     for matched in sorted(thr["matched"].unique()):
@@ -501,10 +504,10 @@ def fig_bland_altman(F: Fig, data: dict, pw: pd.DataFrame, meta: dict) -> None:
         None.
     """
     lab = labels_of(meta)
-    roles = {r["SAMPLE_KEY"]: r["ROLE"] for r in meta["design_rows"]}
+    roles = {r["SAMPLE_KEY"]: r["ROLE"] for r in all_rows(meta)}
     ncol = 4
     for a, b in pw[["arm_a", "arm_b"]].drop_duplicates().values.tolist():
-        order = [s for s in sample_order(meta) if f"{a}|{b}|{s}" in data["pair_curves"]]
+        order = [s for s in sample_order(meta, pairs=True) if f"{a}|{b}|{s}" in data["pair_curves"]]
         blocks = [[s for s in order if roles.get(s) == "sample"], [s for s in order if roles.get(s) != "sample"]]
         blocks = [blk for blk in blocks if blk]
         nrows = [int(np.ceil(len(blk) / ncol)) for blk in blocks]
@@ -566,7 +569,7 @@ def fig_discordance(F: Fig, pw: pd.DataFrame, meta: dict) -> None:
     pairs = pw[["arm_a", "arm_b"]].drop_duplicates().values.tolist()
     fig, axes = plt.subplots(1, len(pairs), figsize=(4.5 * len(pairs), 3), squeeze=False)
     for ax, (a, b) in zip(axes[0], pairs):
-        sub = pw[(pw.arm_a == a) & (pw.arm_b == b)].set_index("sample_key").reindex(sample_order(meta)).dropna(how="all")
+        sub = pw[(pw.arm_a == a) & (pw.arm_b == b)].set_index("sample_key").reindex(sample_order(meta, pairs=True)).dropna(how="all")
         y = np.arange(len(sub))
         ax.barh(y, 100 * sub["frac_discordant_z3.29_b_higher"], color="#D55E00", label=f"{b} higher")
         ax.barh(y, -100 * sub["frac_discordant_z3.29_a_higher"], color="#0072B2", label=f"{a} higher")
@@ -618,7 +621,7 @@ def fig_cross_sample(F: Fig, data: dict, meta: dict) -> None:
     fig.colorbar(im, ax=ax1, shrink=0.7, label=f"Pearson r (beta); scale {vmin:.3f}-1 (2nd percentile to 1)")
     ax1.set_title(f"Methylome correlation (n = {cs['n_sites']:,} CpGs >= {cs['min_cov']}x in all)")
     pcs, var = np.asarray(cs["pca"]), cs["pca_var"]
-    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in meta["design_rows"]}
+    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in all_rows(meta)}
     glist = list(dict.fromkeys(groups[l.split("|")[1]] for l in labels))
     markers = dict(zip(glist, "osD^vP*X"))
     # PC1 vs PC2 and PC2 vs PC3: one very different sample (for example an FFPE tissue) often takes PC1 alone.
@@ -701,7 +704,7 @@ def fig_context(F: Fig, ctx: pd.DataFrame, cctx: pd.DataFrame, meta: dict) -> No
     """
     arms, cols = meta["arms"], arm_colours(meta["arms"])
     keys = sample_order(meta, "sample")
-    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in meta["design_rows"]}
+    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in all_rows(meta)}
     glist = list(dict.fromkeys(groups[k] for k in keys))
     gcol, gmark = group_styles(glist)
     dims = ["cgi", "gene", "repeat", "ccre", "density", "neighbour"]
@@ -753,6 +756,7 @@ def fig_context(F: Fig, ctx: pd.DataFrame, cctx: pd.DataFrame, meta: dict) -> No
                   " Relative depth = mean depth of the class / mean depth of all nuclear CpGs of that sample (1 = no bias)."))
     if cctx.empty:
         return
+    keys = sample_order(meta, "sample", pairs=True)
     for a, b in cctx[["arm_a", "arm_b"]].drop_duplicates().values.tolist():
         sub = cctx[(cctx.arm_a == a) & (cctx.arm_b == b) & (cctx.sample_key.isin(keys)) & (cctx.context.isin(dims))]
         sub = sub.assign(cls=sub["context"] + ":" + sub["class"])
@@ -1000,8 +1004,8 @@ def fig_mbias(F: Fig, data: dict, meta: dict) -> None:
     if not mb:
         return
     arms = meta["arms"]
-    roles = {r["SAMPLE_KEY"]: r["ROLE"] for r in meta["design_rows"]}
-    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in meta["design_rows"]}
+    roles = {r["SAMPLE_KEY"]: r["ROLE"] for r in all_rows(meta)}
+    groups = {r["SAMPLE_KEY"]: r["GROUP"] for r in all_rows(meta)}
     glist = list(dict.fromkeys(groups[k] for k in sample_order(meta, "sample")))
     gcol, _ = group_styles(glist)
     tracks = ["OT/R1", "OT/R2", "OB/R1", "OB/R2"]
@@ -1057,11 +1061,18 @@ def render_all(out: Path) -> list[dict]:
     lib, pw, thr = t("sample_arm_metrics"), t("pairwise_concordance"), t("concordance_by_threshold")
     ctx, cctx, rep = t("context_metrics"), t("context_concordance"), t("replicate_concordance")
     F = Fig(out)
+    pair_figs = {"fig_library_differences", "fig_overlap", "fig_density", "fig_threshold", "fig_bland_altman", "fig_discordance",
+                 "fig_profile_difference"}
+    no_pairs = not meta.get("pairs")
     for fn, args in ((fig_library, (lib, meta)), (fig_library_differences, (lib, meta)), (fig_coverage_curves, (data, meta)), (fig_overlap, (pw, meta)),
                      (fig_meth_distribution, (data, meta)), (fig_density, (data, pw, meta)), (fig_threshold, (thr, meta)),
                      (fig_bland_altman, (data, pw, meta)), (fig_discordance, (pw, meta)), (fig_cross_sample, (data, meta)),
                      (fig_replicates, (rep, meta)), (fig_context, (ctx, cctx, meta)), (fig_profiles, (data, meta)), (fig_profile_difference, (data, meta)),
                      (fig_chrom, (data, meta)), (fig_mbias, (data, meta))):
+        if no_pairs and fn.__name__ in pair_figs:
+            # A design with one arm has no arm pairs: the pair figures are not applicable (not a failure).
+            F.written.append({"stem": None, "title": fn.__name__, "caption": "NOT APPLICABLE: the design has a single arm (no arm pairs)"})
+            continue
         try:
             fn(F, *args)
         except Exception as e:  # a failed figure is reported, not hidden
